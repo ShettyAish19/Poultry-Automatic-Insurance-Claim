@@ -1,0 +1,38 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environment variables (Crucial for security - contains private keys & Pinata credentials)
+.env
+.env.*
+
+# Local Mock IPFS Cache
+mock_ipfs_storage/
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+bin/
+lib/
+include/
+
+# IDE configurations
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS-specific files
+Thumbs.db
+db.webmetadata
+.DS_Store
+
+# Temporary Office/Powerpoint files
+~$*
