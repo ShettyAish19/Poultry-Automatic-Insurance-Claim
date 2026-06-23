@@ -16,13 +16,13 @@ else:
     print("❌ Python CANNOT connect to Ganache. Check port 7545!")
 
 # --- MANDATORY CONFIGURATION ---
-PRIVATE_KEY_INPUT = "0x4ef59f9849522668b1e46e2da173f0f21e0902919a9dd0602df016b3910a4b82"
+PRIVATE_KEY_INPUT = "0x6cbed15c793ce57650b9877cf6fa156fbef513c4e6134f022a85b1ffdd59b2a1"
 
 oracle_account = w3.eth.account.from_key(PRIVATE_KEY_INPUT)
 ORACLE_ADDRESS = oracle_account.address
 ORACLE_PRIVATE_KEY = PRIVATE_KEY_INPUT
 
-CONTRACT_ADDRESS = w3.to_checksum_address("0x42eDaB21075DB9C5d3d8989ECF9409Dc65d0b115")
+CONTRACT_ADDRESS = w3.to_checksum_address("0xe78A0F7E598Cc8b0Bb87894B0F60dD2a88d6a8Ab")
 
 CONTRACT_ABI = json.loads('''[
 	{

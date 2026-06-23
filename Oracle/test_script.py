@@ -5,7 +5,7 @@ url = "http://127.0.0.1:5000/update"
 
 # Simulate an Outbreak detection (Result 2) with raw sensor readings
 data = {
-    "batchID": 103,
+    "batchID": 101,
     "result": 2, 
     "age": 12,
     "temp": 32.5,
