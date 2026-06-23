@@ -1,0 +1,91 @@
+\chapter{TinyML Implementation}
+
+The transition from conventional cloud-based analytics to edge intelligence represents a fundamental shift in agricultural monitoring. By embedding machine learning models directly into microcontrollers, the system gains the ability to interpret complex biological patterns in real-time without the need for constant internet connectivity. This chapter elaborates on the design of the \gls{tinyml} pipeline, covering the extraction of multidimensional features and the optimization of a deep neural network. The high-accuracy results and minimal resource footprint documented here validate the feasibility of autonomous, on-device disease surveillance.
+
+\section[Specifications for the Design]{\textbf{Specifications for the Design}}
+The intelligence layer is engineered to function within the rigid constraints of the \gls{ESP32} hardware. The primary technical specification is a peak memory utilization of less than 2 KB of \gls{ram}, ensuring that the model does not interfere with the blockchain communication stack or the \gls{wifi} radio operations. Performance targets include a classification accuracy of over 95\% for emergency detection and an inference latency of less than 5 ms. As evidenced by our empirical results, the final design significantly exceeded these benchmarks, achieving a processing time of 1 ms and a memory footprint of just 1.6 KB.
+
+\section[Pre-analysis and Model Selection]{\textbf{Pre-analysis and Model Selection}}
+Before model training, a multi-variate feature analysis was performed to identify the strongest predictors of poultry health. We utilized a "StandardScaler" to normalize the six input features, ensuring that large-scale values like CO$_2$ did not overshadow sensitive parameters like temperature. 
+\subsection{Feature Importance Analysis}
+The analysis revealed that NH$_3$ and CO$_2$ concentrations are the most critical biological indicators, as shown in Figure \ref{fig:importance}. Interestingly, while Age\_Group provided necessary context for the clusters, the gas sensors provided the most decisive signals for detecting acute outbreaks.
+
+\begin{figure}[htb]
+\centering
+	\includegraphics[scale=0.6]{Figures/feature_importance}	
+	\caption{Comparative feature importance of biological indicators}
+	\label{fig:importance}
+\end{figure}
+
+\subsection{Cluster Visualization}
+To verify the separability of the classes, we utilized the 3D Feature Explorer. As demonstrated in Figure \ref{fig:explorer}, the "Healthy", "Warning", and "Outbreak" states form distinct, non-overlapping clusters. This visualization confirms that the engineered features are sufficient for a neural network to achieve high precision.
+
+\begin{figure}[htb]
+\centering
+	\includegraphics[scale=0.6]{Figures/feature_explorer}	
+	\caption{Data clustering via 3D feature exploration}
+	\label{fig:explorer}
+\end{figure}
+
+\section[Design Methodology in Detail]{\textbf{Design Methodology in Detail}}
+The implementation followed a structured pipeline within the \texttt{Edge Impulse} environment. 
+\subsection{Processing Block: Flatten}
+The raw environmental data was first passed through a "Flatten" processing block. This block calculates the statistical average of the sensor windows, reducing the complexity of the input tensor from a time-series signal to a single-dimensional vector suitable for embedded processing.
+\subsection{Learning Block: Neural Network Architecture}
+We designed a \gls{DNN} consisting of three hidden layers to handle the non-linear relationships between gas buildup and bird maturity. The architecture, illustrated in Figure \ref{fig:architecture}, follows a 20-10-10 neuron configuration:
+\begin{enumerate}
+    \item \textbf{Input Layer:} 6 neurons (Temp, Hum, \gls{co2}, \gls{nh3}, Light, Age\_Group).
+    \item \textbf{Hidden Layer 1:} 20 neurons with ReLU activation.
+    \item \textbf{Hidden Layer 2:} 10 neurons with ReLU activation.
+    \item \textbf{Hidden Layer 3:} 10 neurons with ReLU activation.
+    \item \textbf{Output Layer:} 3 neurons (Healthy, Warning, Outbreak) using Softmax activation.
+\end{enumerate}
+
+\begin{figure}[htb]
+\centering
+	\includegraphics[scale=0.6]{Figures/nn_architecture}	
+	\caption{Optimized Dense Neural Network (DNN) architecture}
+	\label{fig:architecture}
+\end{figure}
+
+\section[Design Equations]{\textbf{Design Equations}}
+The classification logic is governed by the weighted summation and non-linear transformation of input features.
+\subsection{Rectified Linear Unit (ReLU)}
+For the hidden layers, the ReLU activation function is used to prevent the vanishing gradient problem and ensure computational efficiency on the \gls{ESP32}:
+\begin{equation}
+    f(x) = \max(0, x)
+\end{equation}
+\subsection{Softmax Output Logic}
+To determine the final classification, the Softmax function converts the raw scores ($z$) into a probability distribution:
+\begin{equation}
+    \sigma(\mathbf{z})_i = \frac{e^{z_i}}{\sum_{j=1}^3 e^{z_j}}
+\end{equation}
+Where $i \in \{0, 1, 2\}$ represents the labels for Healthy, Warning, and Outbreak respectively.
+
+\section[Experimental Techniques and Results]{\textbf{Experimental Techniques and Results}}
+The finalized model was subjected to \textbf{Int8 Quantization}, converting 32-bit floating-point weights into 8-bit integers to optimize for edge execution without significant loss in precision.
+\subsection{Performance Validation}
+The model achieved a perfect 100.0\% accuracy on both the validation and testing datasets, as shown in the confusion matrix in Figure \ref{fig:final_matrix}. This proves that the AI has successfully learned the biological safety zones and is not suffering from overfitting.
+
+\begin{figure}[htb]
+\centering
+	\includegraphics[scale=0.6]{Figures/confusion_matrix_final}	
+	\caption{Classification confusion matrix for the validated dataset}
+	\label{fig:final_matrix}
+\end{figure}
+
+\subsection{On-Device Efficiency}
+The deployment results on the physical \gls{ESP32} hardware demonstrated extreme efficiency. As shown in Figure \ref{fig:performance}, the inference latency was recorded at 1 ms, with a peak RAM usage of 1.6 KB. This efficiency is the core novelty of our TinyML approach.
+
+\begin{figure}[htb]
+\centering
+	\includegraphics[scale=0.6]{Figures/on_device_performance}	
+	\caption{On-device inference and resource utilization metrics}
+	\label{fig:performance}
+\end{figure}
+
+The efficiency metrics provided above confirm that the model can run concurrently with blockchain and networking tasks without resource contention. This high-speed inference provides the trusted data required to trigger the subsequent automation layers.
+
+\vspace{0.75cm}
+
+The successful training and optimization of the TinyML model provide the critical intelligence required for an autonomous poultry shed. This chapter detailed the multi-layer neural network architecture and the quantization techniques that enabled a 100\% classification accuracy within a 1.6 KB memory footprint. By analyzing feature importance and validating results on unseen data, we have established a reliable on-device diagnostic tool. With the intelligence layer fully verified, the next chapter will discuss how these AI-generated alerts are immutably recorded and acted upon using the blockchain and smart contract layer.

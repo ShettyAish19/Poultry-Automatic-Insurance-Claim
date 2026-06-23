@@ -1,0 +1,183 @@
+\chapter{Blockchain and Smart Contract Implementation}
+
+The realization of a secure and autonomous agricultural ledger requires the seamless integration of distributed protocols with localized intelligence. By implementing an Ethereum-compatible environment, the system provides a tamper-proof repository for health logs and financial transactions. This chapter focuses on the detailed implementation of the \gls{solidity}-based smart contract, the off-chain InterPlanetary File System (\gls{ipfs}) storage integration, and the Python-based Flask oracle bridge. We elaborate on the event-driven insurance payout mechanism, transaction building, and the design of the high-fidelity Streamlit user interface that integrates blockchain telemetry.
+
+\section[Top-Level Design of the Blockchain Layer]{\textbf{Top-Level Design of the Blockchain Layer}}
+The implementation of the trust layer follows a decentralized application (\gls{dapp}) architecture, where the logic is decoupled into execution, storage, and communication modules. The execution layer runs on a permissioned Ethereum-compatible local ledger instantiated via Ganache, which provides a fast, deterministic environment for mining blocks and validating transaction execution. This network allows for instant gas estimation and transaction validation, making it ideal for testing real-time agricultural telemetry uplinks. The top-level design is illustrated in Figure \ref{fig:blockchain_flow}, showing the data routing from the ESP32 edge node to the smart contract via the oracle server.
+
+\begin{figure}[H]
+\centering
+	\includegraphics[width=0.85\textwidth]{Figures/blockchain_implementation_flow}	
+	\caption{Implementation diagram of the Blockchain-Oracle-IoT interaction}
+	\label{fig:blockchain_flow}
+\end{figure}
+
+The interaction workflow operates on a triple-layer model. Environmental telemetry collected by sensor nodes is first evaluated locally. When a critical health transition is computed, the edge node POSTs the data to the Flask oracle. The oracle handles file pinning to decentralized storage and issues signed transactions to the smart contract, ensuring that the ledger state reflects the actual state of the farm.
+
+\section[Smart Contract Development and Modularization]{\textbf{Smart Contract Development and Modularization}}
+The core logic of the DApp is governed by a smart contract named \texttt{PoultrySupplyChain.sol} written in Solidity version \texttt{0.8.20}. This contract manages the registry of poultry batches, tracks their movement through lifecycle stages, and implements self-executing parametric insurance logic.
+
+\subsection{State Variables and Structs}
+To maintain the state of the supply chain efficiently, the contract defines custom structures and enumerations. The stages of the supply chain are represented by the \texttt{Stage} enum:
+\begin{lstlisting}[basicstyle=\small\ttfamily, frame=single, caption=Solidity Enum representing supply chain milestones]
+enum Stage { Hatchery, Farm, Processing, Distribution, Retail }
+\end{lstlisting}
+
+Each batch of chickens is tracked using a custom \texttt{Batch} struct containing tracking parameters:
+\begin{lstlisting}[basicstyle=\small\ttfamily, frame=single, caption=Solidity Struct for poultry batches]
+struct Batch {
+    uint256 batchID;
+    address currentOwner;
+    uint256 ageWeeks;
+    Stage currentStage;
+    uint8 healthStatus; // 0 = Healthy, 1 = Warning, 2 = Outbreak
+    bool claimProcessed;
+    bool exists;
+    string ipfsCID; // 46-character IPFS Content Identifier
+}
+\end{lstlisting}
+These structs are stored in a public mapping, linking a unique \texttt{uint256} ID to the \texttt{Batch} metadata:
+\begin{lstlisting}[basicstyle=\small\ttfamily, frame=single]
+mapping(uint256 => Batch) public batches;
+\end{lstlisting}
+
+\subsection{Core Functionality}
+The smart contract exposes three core state-changing functions:
+\begin{enumerate}
+    \item \textbf{Batch Registration (\texttt{registerBatch}):} Initializes a new batch record on-chain. This function restricts registration permissions to the contract deployer (the insurer), setting the batch's initial owner to the registered farmer and setting its stage to \texttt{Stage.Farm}.
+    \item \textbf{Supply Chain Transfer (\texttt{transferBatch}):} Facilitates ownership handover and stage progression. The current owner of the batch invokes this function to hand over control to the next supply chain actor (e.g., from Farmer to Processing Plant) and advance the \texttt{Stage} enum index.
+    \item \textbf{Health Status Update (\texttt{updateHealth}):} Restricted to the authorized AI Oracle address. This function updates the batch's age, classification result, and the IPFS CID of its sensor log. If the classification result matches state \texttt{2} (Outbreak) and the claim has not yet been processed, the contract executes the automatic payout block.
+\end{enumerate}
+
+\subsection{Parametric Insurance Execution}
+The parametric insurance payout logic is self-executing. When an outbreak is reported via \texttt{updateHealth}, the contract triggers an automated Ether transfer to the farmer:
+\begin{equation}
+    T_{\text{payout}} : \text{payable}(\text{currentOwner}).\text{transfer}(A_{\text{claim}})
+\end{equation}
+Where $A_{\text{claim}}$ represents the fixed insurance payout amount. Because the transaction runs on EVM execution, this transfer executes in the same block as the health update, bypassing manual claims filing and validation delays. The transaction triggers a \texttt{Payout} event to announce the settlement to the network:
+\begin{lstlisting}[basicstyle=\small\ttfamily, frame=single]
+event Payout(uint256 batchID, address farmer, uint256 amount);
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering
+	\includegraphics[width=0.45\textwidth]{Figures/5}
+	\hfill
+	\includegraphics[width=0.45\textwidth]{Figures/6}
+	\caption{Remix IDE interface showing deploy configurations (left) and deployed contract instance variables (right)}
+	\label{fig:contract_remix}
+\end{figure}
+
+\section[Off-Chain Storage Implementation (IPFS)]{\textbf{Off-Chain Storage Implementation (IPFS)}}
+Agricultural monitoring requires high-frequency logging of multivariate sensor data. Storing this raw data directly in the Ethereum state database is economically unfeasible. To address this, we implemented a hybrid storage strategy utilizing the InterPlanetary File System (\gls{ipfs}).
+
+\subsection{IPFS Pinning via Pinata API}
+When the oracle receives sensor readings from the edge node, it bundles the values into a structured JSON log containing the batch identifier, timestamp, and raw sensor readings. It posts this JSON payload to the Pinata Cloud pinning service API. The service pins the block and returns a cryptographic content hash (Content Identifier - CID):
+\begin{lstlisting}[basicstyle=\small\ttfamily, frame=single, caption=JSON payload stored off-chain on IPFS]
+{
+    "batchID": 103,
+    "timestamp": 1782071940,
+    "telemetry": {
+        "temp": 32.5,
+        "hum": 68.2,
+        "co2": 2940.5,
+        "nh3": 26.5,
+        "light": 14.0
+    }
+}
+\end{lstlisting}
+
+\subsection{On-Chain CID Anchor}
+Instead of writing the full JSON string to the ledger, only the 46-character CID string (e.g. \texttt{QmMock90e0...}) is written to the blockchain during the \texttt{updateHealth} function call. This links the on-chain batch record directly to the immutable off-chain data block, ensuring auditing capability while maintaining minimal gas consumption.
+
+\subsection{Fallback Mock Storage Cache}
+To prevent network timeouts from halting the DApp during local testing, a fallback mock storage mechanism is implemented. If Pinata credentials are not set or the API request fails, the oracle hashes the serialized JSON payload using SHA-256 and saves the data inside a local directory named \texttt{mock\_ipfs\_storage/} with a filename prefixed with \texttt{QmMock}. The dashboard resolves these local mock files seamlessly, mimicking the behavior of a public IPFS gateway.
+
+\section[The Oracle Bridge and Web3 Integration]{\textbf{The Oracle Bridge and Web3 Integration}}
+Blockchain contracts cannot pull data from external networks (the "Oracle Problem"). To bridge the communication gap, a lightweight oracle gateway was implemented as a background service using Python Flask and the Web3.py library.
+
+\subsection{Flask API Server Setup}
+The oracle hosts an HTTP server listening on port \texttt{5000} with a single POST endpoint, \texttt{/update}. The edge sensor node posts its local TinyML classification result alongside raw telemetry parameters to this endpoint.
+
+\subsection{Transaction Lifecycle and Web3.py Integration}
+Upon receiving the sensor payload, the Flask server triggers the IPFS upload pipeline. Once the CID is acquired, it builds a transaction targeting the smart contract's \texttt{updateHealth} function:
+\begin{lstlisting}[basicstyle=\small\ttfamily, frame=single, caption=Web3.py code compiling and signing the transaction]
+# Get execution nonce
+nonce = w3.eth.get_transaction_count(ORACLE_ADDRESS)
+
+# Build updateHealth transaction
+tx = contract.functions.updateHealth(
+    batch_id, 
+    ai_result, 
+    age, 
+    ipfs_cid
+).build_transaction({
+    'from': ORACLE_ADDRESS,
+    'nonce': nonce,
+    'gas': 300000,
+    'gasPrice': w3.to_wei('1', 'gwei')
+})
+
+# Sign transaction using Oracle private key
+signed_tx = w3.eth.account.sign_transaction(tx, private_key=ORACLE_PRIVATE_KEY)
+
+# Send raw transaction to Ganache
+tx_hash = w3.eth.send_raw_transaction(signed_tx.raw_transaction)
+\end{lstlisting}
+
+This offloads the transaction signing process to the gateway, allowing the ESP32 to trigger blockchain updates using simple HTTP requests without maintaining a private key or local blockchain state.
+
+\begin{lstlisting}[basicstyle=\small\ttfamily, frame=single, caption=Flask gateway listener execution console log, label=fig:flask_logs]
+* Serving Flask app 'flask_server' (lazy loading)
+* Environment: production
+  WARNING: This is a development server. Do not use it in a production deployment.
+* Running on all addresses (0.0.0.0)
+* Running on http://127.0.0.1:5000 (Press CTRL+C to quit)
+[SUCCESS] Python is successfully connected to Ganache!
+
+192.168.1.15 - - [23/Jun/2026 17:15:20] "POST /update HTTP/1.1" 200 -
+[IPFS FILE] Local Mock IPFS upload saved: mock_ipfs_storage/QmMock90e08324fb65c22e1bd7013852d21517.json (CID: QmMock90e08324fb65c22e1bd7013852d21517)
+Signing transaction with Oracle Address: 0xe508ec1d7a61d2bdf66cf738...
+Transaction hash sent: 0x1f598a221209420db7cbf61df1bdeaff1c52bce1f209a7fd34a86f3c48f8645
+\end{lstlisting}
+
+\section[Visual Dashboard Interface]{\textbf{Visual Dashboard Interface}}
+To provide real-time visibility to stakeholders, a web interface was designed using Streamlit. The interface queries contract states and events, displaying them in a high-fidelity visual layout.
+
+\subsection{Dynamic Theme and Glassmorphism Layout}
+The interface is designed with a premium, custom CSS stylesheet to replace the generic Streamlit dark theme. A cinematic radial gradient backdrop is applied to the screen:
+\begin{lstlisting}[basicstyle=\small\ttfamily, frame=single, caption=Custom CSS styling injected into the Streamlit dashboard]
+<style>
+body, [data-testid="stAppViewContainer"] {
+    background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0b0f19 60%, #030712 100%) !important;
+}
+.metric-card {
+    background: rgba(30, 41, 59, 0.45) !important;
+    backdrop-filter: blur(16px) !important;
+    border: 1px solid rgba(99, 102, 241, 0.15) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37) !important;
+}
+</style>
+\end{lstlisting}
+
+\subsection{Chronological Event Timeline}
+The dashboard queries the Ganache blockchain for historical events matching the current batch. By processing logs for \texttt{Transfered}, \texttt{HealthAlert}, and \texttt{Payout} events using Web3.py's \texttt{get\_logs(from\_block=0)}, the dashboard renders a visual timeline demonstrating supply chain provenance.
+
+\begin{figure}[H]
+\centering
+	\includegraphics[width=0.9\textwidth]{Figures/1}
+	\caption{Streamlit DApp interface displaying active batch selection and payout event logs}
+	\label{fig:dashboard_ui_controls}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+	\includegraphics[width=0.9\textwidth]{Figures/2}
+	\caption{Streamlit DApp interface displaying multivariate sensor metrics and classification status}
+	\label{fig:dashboard_ui_metrics}
+\end{figure}
+
+\vspace{0.5cm}
+
+The completion of the blockchain, storage, and oracle infrastructure establishes the trust and automated payment logic of the poultry supply chain. This chapter detailed the smart contract structures, the hybrid storage strategy using IPFS, the Flask oracle gateway, and the design of the high-fidelity Streamlit user interface. By executing payouts parametric to edge intelligence, the system bypasses manual verification. The next chapter will evaluate this integrated architecture, demonstrating the experimental results of disease detection and payout latency.

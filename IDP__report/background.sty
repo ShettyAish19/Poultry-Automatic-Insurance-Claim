@@ -1,0 +1,14 @@
+% background.sty — no-op stub to replace the real background package
+% Prevents everypage overhead and per-page TikZ watermark rendering.
+% All commands are defined as harmless no-ops; formatting is unaffected.
+\ProvidesPackage{background}[2024/01/01 No-op stub — watermark disabled for fast compile]
+
+% Silently absorb any package options
+\DeclareOption*{}
+\ProcessOptions\relax
+
+% Public interface — all no-ops
+\newcommand{\backgroundsetup}[1]{}   % absorbs the key=value setup argument
+\newcommand{\BgThispage}{}           % would normally draw bg on this page
+\newcommand{\NoBgThispage}{}         % suppress bg on this page — already nothing to suppress
+\newcommand{\bg@material}{}          % internal material hook used by ecproject.sty

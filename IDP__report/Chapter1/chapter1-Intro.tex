@@ -1,0 +1,56 @@
+\chapter{Introduction}
+The global poultry industry stands at a technological crossroads, facing urgent needs for enhanced disease surveillance and financial transparency. This chapter establishes the foundational context of the research, tracing the evolution of agricultural monitoring from manual observation to intelligent, decentralized ecosystems. By identifying the critical bottlenecks in current cloud-based IoT and insurance frameworks, the discussion highlights the necessity of integrating edge intelligence with distributed ledgers. The following sections delineate the project’s motivation, core objectives, and the systemic constraints that define the scope of this TinyML-enabled blockchain framework.
+
+\section[Introduction]{\textbf{Introduction}}
+The poultry sector is a cornerstone of global food security, providing a high-protein, affordable food source for billions. Historically, farm management relied on the physical presence of skilled labor to detect signs of flock distress. The first wave of modernization introduced the Internet of Things (IoT), enabling remote monitoring through centralized cloud servers. While these systems provided data visibility, they introduced a "connectivity bottleneck," where latency and network dependency often delayed life-saving decisions during rapid disease outbreaks.
+
+As the industry moves toward high-density farming, the relevance of real-time, autonomous decision-making has become paramount. Current centralized models struggle with the "Oracle Problem"—the difficulty of ensuring that sensor data is not tampered with before reaching financial systems like insurance. This led to the research titled, "TinyML-Enabled Blockchain System
+for Poultry Health Monitoring and Insurance" The title reflects a multi-disciplinary approach: using Tiny Machine Learning to bring intelligence to the sensor level and Blockchain to automate trust and financial governance.
+
+This project shifts the paradigm from "Data Logging" to "Edge Intelligence." By embedding a neural network into an ESP32 microcontroller, the system gains an "Age-Aware" understanding of poultry biology. This ensures that the environmental health status is verified locally and immutably recorded on a permissioned blockchain. Ultimately, this framework seeks to transform the poultry supply chain into a self-regulating, transparent, and resilient network.
+
+\section[Motivation]{\textbf{Motivation}}
+The primary motivation for this project stems from the devastating economic impact of avian diseases, which can wipe out entire livelihoods in a matter of days. In existing systems, there is a significant "trust gap" between farmers and insurance providers; manual claim verification is slow, often taking weeks to settle, which prevents farmers from reinvesting in new flocks immediately. The challenge of the "Oracle Problem"—where raw sensor data could be manipulated to trigger false claims—further motivates the need for an unbiased, AI-driven verification layer. By moving the "Decision Logic" to the edge (TinyML), we provide a system that is not only faster but also more secure and cost-effective than current cloud-dependent solutions.
+
+\section[Problem statement]{\textbf{Problem statement}}
+The poultry supply chain lacks a unified, real-time framework that can simultaneously detect biological anomalies at the edge and execute trustless financial settlements. Current systems suffer from high cloud latency, a failure to account for age-dependent bird physiology, and a centralized data architecture that is vulnerable to tampering, resulting in significant delays in insurance claim processing.
+
+\section[Objectives]{\textbf{Objectives}}
+The objectives of the project are:
+\begin{enumerate}
+\item To design and implement an age-aware TinyML model for real-time, on-device detection of poultry disease onset using benchmark IEEE datasets.
+\item To develop a decentralized oracle mechanism that securely bridges edge-generated AI alerts to a blockchain ledger.
+\item To create a self-executing smart contract framework for automated parametric insurance settlement and supply chain traceability.
+\end{enumerate}
+
+\section[Brief Methodology of the project]{\textbf{Brief Methodology of the project}}
+The methodology follows a "Triple-Layer" architecture: the Intelligence Layer, the Integration Layer, and the Trust Layer. First, an age-aware dataset is synthesized using real-world IEEE/Mendeley benchmarks to train a Quantized Neural Network on Edge Impulse. This model is deployed onto an ESP32 microcontroller for local inference. When an outbreak is detected, a Node.js-based Oracle verifies the device's digital signature and pushes the alert to a permissioned Ethereum blockchain. Finally, a Solidity smart contract processes the alert to trigger an automated payout or log a batch traceability event. The flow of this process is visualized in Figure \ref{fig:methodology_flow}.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[scale=0.6]{Figures/flowchart}
+\caption{Process Flow of the Intelligent Poultry Framework}
+\label{fig:methodology_flow}
+\end{figure}
+
+The workflow illustrated above ensures that data processing happens at the source, while data record-keeping happens on the ledger. This separation of concerns is the key to maintaining both high performance and high security in agricultural IoT systems.
+
+\section[Assumptions made / Constraints of the project]{\textbf{Assumptions made / Constraints of the project}}
+The execution of this project is based on the following assumptions and constraints:
+\begin{itemize}
+\item \textbf{Sensor Calibration:} It is assumed that the IoT sensors are calibrated according to manufacturer standards to provide accurate NH$_3$ and CO$_2$ readings.
+\item \textbf{Connectivity:} While AI inference is performed offline, it is assumed that the Oracle has intermittent internet access to update the blockchain ledger.
+\item \textbf{Biological Thresholds:} The project assumes that the biological thresholds derived from Cobb-Vantress standards are applicable to the broiler breeds being monitored.
+\item \textbf{Computational Limits:} The TinyML model is constrained to fit within the 520 KB RAM of the ESP32 to ensure concurrent operation with network stacks.
+\end{itemize}
+
+\section[Organization of the report]{\textbf{Organization of the report}}
+This report is organized as follows:
+\begin{itemize}
+\item \textbf{Chapter 2} discusses the ESP32 microcontroller architecture and the engineering of the age-aware dataset using IEEE DataPort sources.
+\item \textbf{Chapter 3} discusses the TinyML Implementation, covering the neural network design, Int8 quantization, and on-device performance metrics.
+\item \textbf{Chapter 4} discusses the Blockchain and Smart Contract Implementation, detailing the Solidity logic, event architecture, and web3 interface.
+\item \textbf{Chapter 5} discusses the System Integration and End-to-End Testing, tracing the network layout and the transaction lifecycle pipeline.
+\item \textbf{Chapter 6} discusses the Results and Performance Evaluation, analyzing the classification accuracy and system resource utilization.
+\item \textbf{Chapter 7} discusses the Conclusion and Future Work, summarizing research contributions, listing learning outcomes, and exploring potential future extensions.
+\end{itemize}

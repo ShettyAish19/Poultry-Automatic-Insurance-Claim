@@ -1,0 +1,44 @@
+% glossaries.sty — no-op stub for fast compilation
+% Eliminates the makeglossaries external tool call overhead.
+% Abbreviations/Symbols pages will be empty in draft output.
+% Re-enable the real package for final submission.
+\ProvidesPackage{glossaries}[2024/01/01 No-op stub for fast compile]
+
+% Silently absorb package options
+\DeclareOption*{}
+\ProcessOptions\relax
+
+% Core commands — all no-ops
+\newcommand{\makeglossaries}{}
+\newcommand{\loadglsentries}[1]{}
+\newcommand{\glsresetall}{}
+\newcommand{\glspostdescription}{}
+\newcommand{\renewglspostdescription}{}
+
+% Glossary type/entry definition — no-ops
+\newcommand{\newglossary}[5][]{}
+\newcommand{\newglossaryentry}[2]{}
+\newcommand{\newacronym}[4][]{}
+\newcommand{\newglossarystyle}[2]{}
+\newcommand{\setglossarystyle}[1]{}
+\newcommand{\acronymtype}{acronym}
+
+% Usage commands — render just the short form inline
+\newcommand{\gls}[2][]{\texttt{#2}}
+\newcommand{\Gls}[2][]{\texttt{#2}}
+\newcommand{\glspl}[2][]{\texttt{#2}s}
+\newcommand{\Glspl}[2][]{\texttt{#2}s}
+\newcommand{\glslink}[2]{#2}
+\newcommand{\glstext}[2][]{#2}
+\newcommand{\glsdesc}[2][]{}
+\newcommand{\acrshort}[2][]{\texttt{#2}}
+\newcommand{\acrlong}[2][]{#2}
+\newcommand{\acrfull}[2][]{#2}
+
+% Print commands — produce a placeholder note
+\newcommand{\printglossary}[1][]{%
+  \par\textit{[Glossary omitted in fast-compile draft mode]}\par%
+}
+\newcommand{\printglossaries}{%
+  \par\textit{[Glossaries omitted in fast-compile draft mode]}\par%
+}

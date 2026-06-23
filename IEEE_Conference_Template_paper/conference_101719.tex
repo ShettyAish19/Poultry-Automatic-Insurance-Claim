@@ -1,0 +1,752 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{TinyML-Enabled Blockchain System
+for Poultry Health Monitoring and
+Automatic Insurance
+{\footnotesize \textsuperscript{*}}
+\thanks{}
+}
+\author{
+\IEEEauthorblockN{
+Aishwarya Shetty$^{1}$,
+Arunima Adhikari$^{2}$,
+Sachin Gowda U S$^{3}$,
+Rupini Hulikatti$^{4}$,
+Dr. Anitha Sandeep$^{1}$
+}
+
+\IEEEauthorblockA{
+$^{1}$Department of Computer Science and Engineering\\
+$^{2}$Department of Information Science and Engineering\\
+$^{3}$Department of Electrical and Electronics Engineering\\
+$^{4}$Department of Industrial Engineering and Management\\
+RV College of Engineering, Bengaluru, India
+}
+
+\IEEEauthorblockA{
+aishwaryavshetty@rvce.edu.in,
+arunimaadhikari@rvce.edu.in,\\
+sachingowdaus@rvce.edu.in,
+rupinih@rvce.edu.in,
+anithasandeep@rvce.edu.in
+}
+}
+\maketitle
+
+\begin{abstract}
+The poultry industry faces significant challenges in early disease detection, environmental monitoring, and transparent insurance claim processing. Conventional Internet of Things (IoT)-based monitoring systems rely heavily on centralized cloud infrastructure, resulting in high latency, bandwidth dependency, and vulnerability to data manipulation. To address these limitations, this paper proposes a TinyML-enabled blockchain framework for intelligent poultry health monitoring and automatic insurance settlement. The proposed system integrates an ESP32 microcontroller with environmental sensors to continuously monitor critical poultry parameters such as temperature, humidity, carbon dioxide (CO$__2$), ammonia (NH$__3$), and light intensity. A lightweight Deep Neural Network (DNN) model is deployed using TinyML to perform real-time disease prediction directly on the edge device with minimal memory and power consumption.
+
+The framework introduces an age-aware monitoring approach by incorporating poultry growth stages into the prediction model, enabling biologically adaptive disease detection. Upon detecting abnormal environmental conditions or potential disease outbreaks, the TinyML system generates verified alerts that are securely transmitted to a blockchain network through an oracle layer. Smart contracts implemented on an Ethereum-compatible blockchain automate insurance claim validation and settlement without manual intervention, thereby improving transparency, reducing delays, and enhancing trust among stakeholders.
+
+The proposed model was trained and validated using real-world poultry environmental datasets obtained from IEEE/Mendeley repositories. Experimental results demonstrate high classification accuracy with extremely low inference latency and memory usage, making the system suitable for deployment on low-cost embedded hardware. By combining edge intelligence, decentralized storage, and automated financial governance, the proposed framework offers a scalable, secure, and efficient solution for next-generation smart poultry farming and agricultural insurance systems.
+\end{abstract}
+
+\begin{IEEEkeywords}
+component, formatting, style, styling, insert
+\end{IEEEkeywords}
+
+\section{Introduction}
+The poultry industry plays a vital role in ensuring global food security and economic stability by providing affordable protein sources to millions of people worldwide. However, modern poultry farming faces several operational challenges, including rapid disease outbreaks, environmental stress, delayed health monitoring, and inefficient insurance claim management. Traditional poultry monitoring systems primarily depend on manual observation and centralized cloud-based Internet of Things (IoT) platforms, which often suffer from network latency, limited scalability, and lack of real-time autonomous decision-making capabilities. These limitations can result in delayed disease detection, increased mortality rates, and substantial financial losses for farmers.
+Recent advancements in Edge Artificial Intelligence (Edge AI) and Tiny Machine Learning (TinyML) have enabled machine learning models to be deployed directly on low-power embedded devices such as microcontrollers. TinyML allows intelligent data processing at the edge, reducing dependency on cloud infrastructure while enabling faster and more reliable responses to critical events. In parallel, blockchain technology has emerged as a decentralized and tamper-resistant platform capable of ensuring secure data storage, traceability, and transparent financial transactions. The integration of TinyML and blockchain technologies provides an opportunity to develop intelligent, trustworthy, and automated agricultural monitoring systems.
+This paper presents a TinyML-enabled blockchain system for poultry health monitoring and automatic insurance settlement. The proposed framework utilizes an ESP32 microcontroller integrated with environmental sensors to collect real-time poultry shed data, including temperature, humidity, ammonia concentration, carbon dioxide levels, and light intensity. A lightweight Deep Neural Network (DNN) model performs disease prediction directly on the edge device while considering poultry age as a contextual parameter for biologically adaptive monitoring. In the event of abnormal environmental conditions or disease outbreaks, the system securely communicates with a blockchain network through a decentralized oracle mechanism. Smart contracts automatically execute insurance settlement procedures and maintain immutable records of poultry health data.
+The proposed approach aims to reduce response time, improve reliability, minimize cloud dependency, and enhance transparency in poultry insurance workflows. By combining edge intelligence with decentralized governance, the system contributes toward the development of resilient, autonomous, and scalable smart farming ecosystems suitable for modern agricultural environments.
+
+\section{Literature Review}
+
+The convergence of edge intelligence, distributed ledger technology, and agricultural IoT has 
+been explored across several domains; however, a unified framework addressing real-time 
+on-device disease detection, cryptographically secured oracle bridging, and automated 
+parametric insurance in poultry farming remains largely unaddressed. This section 
+surveys the key bodies of work that collectively motivate the proposed system.
+
+% ---------------------------------------------------------------
+\subsection{IoT-Based Poultry and Livestock Monitoring}
+% ---------------------------------------------------------------
+
+Early precision-livestock systems established the feasibility of remote environmental 
+monitoring in poultry sheds. Islam~\textit{et al.}~\cite{islam2020iot} deployed a 
+Wi-Fi-enabled sensor network to continuously track temperature, humidity, and ammonia 
+levels in broiler houses, demonstrating that cloud-relayed telemetry could reduce manual 
+inspection effort significantly. Similarly, Aydin~\cite{aydin2017smart} proposed a 
+ZigBee-based mesh architecture for multi-shed monitoring, achieving sub-second alert 
+propagation within the local network. However, both systems route inference logic 
+through centralized cloud servers, introducing latency that is unacceptable during acute 
+disease outbreaks where a delay of even a few minutes can result in widespread flock 
+mortality.
+
+Vranken~\textit{et al.}~\cite{vranken2021precision} extended this paradigm by 
+integrating camera-based behavioral analysis with environmental sensors, showing that 
+multimodal data fusion improves disease onset detection by approximately 18\% over 
+single-modality systems. Despite these advances, the reliance on cloud-side deep learning 
+models for inference sustains the connectivity bottleneck and fails to resolve data 
+integrity concerns when linking sensor outputs to financial systems.
+
+% ---------------------------------------------------------------
+\subsection{Machine Learning for Disease Classification in Agriculture}
+% ---------------------------------------------------------------
+
+The application of machine learning to agricultural health monitoring has grown 
+considerably. Miar~\textit{et al.}~\cite{miar2021machine} applied Random Forest and 
+Support Vector Machine (SVM) classifiers to broiler mortality prediction using 
+environmental and genetic features, reporting F1-scores above 0.88 on held-out test 
+sets. Zhuang~\textit{et al.}~\cite{zhuang2022deep} demonstrated that convolutional 
+neural networks (CNNs) trained on thermal imagery could identify Newcastle disease 
+symptoms in chickens with over 93\% accuracy, yet the computational demand of such 
+models restricts deployment to cloud or GPU-equipped edge servers.
+
+The emergence of TinyML—compressed and quantized neural networks designed for 
+microcontroller-class hardware—has shifted the boundary of feasible on-device inference. 
+Warden and Situnayake~\cite{warden2019tinyml} systematically characterized the 
+memory and latency trade-offs of deploying TensorFlow Lite Micro models on ARM 
+Cortex-M series processors, establishing Int8 quantization as the standard pathway 
+for reducing model size by up to 4$\times$ with less than 2\% accuracy degradation. 
+Building on this, Sanchez-Iborra and Skarmeta~\cite{sanchez2021tinyml} evaluated 
+TinyML on ESP32-class devices for environmental classification tasks, confirming 
+inference latencies below 5\,ms for dense neural network architectures under 2\,KB RAM. 
+These benchmarks directly inform the design specifications of the proposed intelligence 
+layer.
+
+% ---------------------------------------------------------------
+\subsection{Blockchain for Agricultural Traceability and Smart Contracts}
+% ---------------------------------------------------------------
+
+Blockchain technology has been applied extensively to food supply chain traceability. 
+Tian~\cite{tian2017agri} proposed an RFID- and blockchain-integrated framework for 
+food safety monitoring in China, enabling end-to-end product provenance from farm to 
+consumer. Casino~\textit{et al.}~\cite{casino2019systematic} conducted a systematic 
+review of blockchain applications across domains, identifying smart contract automation 
+as the key differentiator for enabling trustless financial settlements without 
+intermediaries.
+
+In the domain of agricultural insurance, Bhatt~\textit{et al.}~\cite{bhatt2021blockchain} 
+proposed a parametric crop insurance platform using Ethereum smart contracts triggered by 
+weather oracle data, achieving claim settlement in under 10 seconds compared to 
+weeks under traditional processes. Raikwar~\textit{et al.}~\cite{raikwar2018model} 
+formalized the architecture of blockchain-based parametric insurance, emphasizing that 
+the integrity of the triggering data source—the oracle—is the single most critical 
+vulnerability in such systems. These findings directly motivate the ECDSA-signed, 
+hardware-rooted oracle mechanism adopted in this work.
+
+% ---------------------------------------------------------------
+\subsection{The Blockchain Oracle Problem in IoT Systems}
+% ---------------------------------------------------------------
+
+The oracle problem—the challenge of reliably feeding real-world data into a blockchain 
+without introducing a trusted third party—has received significant attention in the 
+IoT context. Breidenbach~\textit{et al.}~\cite{chainlink2017} introduced the Chainlink 
+decentralized oracle network as a general solution, aggregating data from multiple 
+off-chain sources to minimize single-point manipulation. While effective for financial 
+data feeds, this approach is ill-suited to resource-constrained agricultural IoT nodes 
+due to its reliance on external aggregators and network-level consensus.
+
+Al-Breiki~\textit{et al.}~\cite{albreiki2020trustworthy} categorized oracle solutions 
+into software, hardware, and consensus-based types, concluding that hardware-based 
+oracles—where the data source is a trusted physical device—offer the strongest 
+integrity guarantees for industrial IoT applications. The Trusted Execution 
+Environment (TEE)-based approaches surveyed therein, while theoretically robust, 
+impose hardware costs prohibitive for smallholder poultry farmers. The proposed 
+framework addresses this by using ECDSA digital signatures generated directly on the 
+ESP32 to authenticate inference outputs, providing hardware-level trust at a fraction 
+of the cost.
+
+% ---------------------------------------------------------------
+\subsection{Edge-Blockchain Integration in Agricultural IoT}
+% ---------------------------------------------------------------
+
+Recent works have begun exploring the direct integration of edge computing with 
+blockchain networks. Hang and Kim~\cite{hang2019novel} designed a smart farm system 
+that combined Raspberry Pi-based edge nodes with a permissioned Hyperledger Fabric 
+blockchain for immutable crop monitoring logs, reducing data transmission to the 
+cloud by 60\%. Xiong~\textit{et al.}~\cite{xiong2018mobile} examined the trade-offs 
+of offloading computation from IoT devices to blockchain nodes, identifying digital 
+signature verification as the primary bottleneck in latency-critical agricultural 
+applications.
+
+Moin~\textit{et al.}~\cite{moin2019securing} proposed a framework for securing 
+IoT-generated data using blockchain and fog computing in smart agriculture, achieving 
+a 40\% reduction in end-to-end latency compared to pure cloud architectures. 
+However, these systems still perform ML inference on fog/cloud servers rather than 
+on the sensing device itself, leaving the oracle problem unresolved for time-critical 
+financial triggers.
+
+% ---------------------------------------------------------------
+\subsection{Age-Aware and Lifecycle-Sensitive Monitoring}
+% ---------------------------------------------------------------
+
+A consistently underexplored dimension in poultry monitoring is the age-dependent 
+variation in bird physiology. The thermoneutral zone—the ambient temperature range 
+within which birds maintain homeothermy without metabolic stress—decreases from 
+approximately 32\,°C for day-old chicks to 20\,°C for adult broilers over a 
+six-week growth cycle~\cite{cobb2022guide}. Age-agnostic monitoring systems 
+therefore generate systematic false positives during early growth stages, where 
+elevated temperature readings are normal rather than indicative of disease.
+
+Fontana~\textit{et al.}~\cite{fontana2016monitoring} incorporated growth-stage 
+context into a welfare assessment model for broiler flocks, demonstrating a 23\% 
+reduction in false alarm rates when age was included as a feature alongside 
+environmental variables. This finding directly motivates the age-aware feature 
+engineering adopted in this work, where a lifecycle parameter spanning Weeks 1 
+through 16 is incorporated as a core input feature to the TinyML classifier, 
+enabling the system to apply age-appropriate biological thresholds for health 
+classification.
+
+% ---------------------------------------------------------------
+\subsection{Research Gap and Contribution}
+% ---------------------------------------------------------------
+
+The foregoing review reveals a clear gap in the literature: existing systems address 
+subsets of the problem in isolation. IoT monitoring systems lack on-device intelligence 
+and oracle integrity. TinyML deployments in agriculture have not been extended to 
+blockchain-triggered financial automation. Parametric insurance platforms rely on 
+externally sourced data feeds that remain vulnerable to manipulation. None of the 
+surveyed works incorporate age-aware biological context at the inference stage.
+
+The proposed framework closes these gaps by: (i) deploying an age-aware quantized 
+DNN directly on the ESP32 microcontroller for real-time inference; (ii) using ECDSA 
+digital signatures to create a hardware-rooted oracle that eliminates third-party 
+data feed dependency; (iii) automating insurance settlement and supply chain 
+traceability via Solidity smart contracts; and (iv) leveraging hybrid IPFS-Ethereum 
+storage to balance data fidelity with on-chain cost efficiency. 
+\section{Proposed System Architecture}
+
+The proposed framework is designed around a \textbf{five-layer pipeline} that 
+transforms raw environmental sensor readings into automated financial settlements, 
+without any centralized cloud dependency. Each layer performs a distinct and 
+well-defined function, and together they form a seamless chain from data acquisition 
+at the physical device level to trustless execution on the blockchain. 
+Figure~\ref{fig:architecture} illustrates the complete system architecture and 
+the data flow between layers.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{Figures/flowchart.png}
+    \caption{Proposed five-layer system architecture: Perception Layer (IoT sensor 
+    data acquisition), Edge Layer (on-device TinyML inference via ESP32), Integration 
+    Layer (ECDSA-secured decentralized oracle), Trust Layer (Ethereum smart contract 
+    execution and IPFS storage), and Action Layer (automated insurance payout and 
+    stakeholder alerts).}
+    \label{fig:architecture}
+\end{figure*}
+
+\subsection{Layer 1: Perception Layer}
+
+The Perception Layer forms the sensory foundation of the framework. An array of 
+environmental sensors continuously monitors the poultry shed and produces a 
+six-dimensional feature vector comprising Temperature (°C), Humidity (\%), 
+Ammonia --- NH\textsubscript{3} (ppm), Carbon Dioxide --- CO\textsubscript{2} 
+(ppm), Light Intensity (lux), and Age Group (weeks). The inclusion of the 
+Age Group parameter is a key novelty of this work, enabling the system to 
+adapt its health classification to the biological developmental stage of the 
+flock. Raw sensor readings are streamed continuously to the ESP32 microcontroller 
+for local processing.
+
+\subsection{Layer 2: Edge Layer}
+
+The Edge Layer is the intelligence core of the system. The ESP32 microcontroller 
+runs a quantized TinyML model --- a Dense Neural Network (DNN) compressed via 
+Int8 Quantization --- to perform real-time, on-device health classification. 
+The model classifies the current environmental state into one of three categories: 
+\textit{Healthy}, \textit{Warning}, or \textit{Outbreak}. By performing inference 
+locally on the microcontroller, the system eliminates cloud round-trip latency and 
+operates reliably even in areas with intermittent internet connectivity. When an 
+Outbreak condition is detected, the ESP32 generates a digitally signed alert 
+payload and initiates communication with the Integration Layer.
+
+\subsection{Layer 3: Integration Layer --- Decentralized Oracle}
+
+The Integration Layer bridges the physical world and the blockchain through a 
+decentralized oracle implemented in Node.js using the Ethers.js library. Since 
+blockchain smart contracts cannot natively access off-chain data, this oracle 
+acts as a trusted relay. To prevent data manipulation, every alert payload 
+generated by the ESP32 is signed using the \textbf{Elliptic Curve Digital 
+Signature Algorithm (ECDSA)}. The oracle verifies the device's digital signature 
+against an on-chain device registry before initiating any blockchain transaction. 
+This cryptographic verification ensures that insurance settlements can only be 
+triggered by authenticated hardware alerts, fully resolving the oracle problem 
+for this application domain. Verified alerts are then relayed to the blockchain 
+via a Web3 interface as signed transactions.
+
+\subsection{Layer 4: Trust Layer --- Ethereum Smart Contract}
+
+The Trust Layer provides decentralized, tamper-resistant governance through 
+Solidity smart contracts deployed on an Ethereum-compatible permissioned 
+blockchain. The core contract, \texttt{PoultryChain.sol}, implements two 
+primary modules:
+
+\begin{itemize}
+    \item \textbf{Registry and Traceability Module:} Records every batch 
+    lifecycle event --- from hatchery to farm to processing unit --- as an 
+    immutable state transition on the ledger, providing a verifiable 
+    Farm-to-Fork audit trail.
+    \item \textbf{Parametric Insurance Module:} Upon receiving a verified 
+    Outbreak alert from the oracle, the contract autonomously executes a 
+    fund transfer to the farmer's registered wallet address, eliminating 
+    the need for manual claim filing or adjudication.
+\end{itemize}
+
+To avoid the prohibitive gas costs of storing high-resolution telemetry 
+on-chain, raw sensor logs and biological charts are stored on the 
+\textbf{InterPlanetary File System (IPFS)}. Only the resulting 
+Content Identifier (CID) is written to the Ethereum ledger, 
+providing a verifiable and immutable link to the bulk data.
+
+\subsection{Layer 5: Action Layer}
+
+The Action Layer represents the automated response outcomes of the system. 
+Upon smart contract execution, two actions are triggered simultaneously: 
+(i) an \textbf{automated insurance payout} is transferred to the 
+policyholder's wallet without any manual intervention, and (ii) 
+\textbf{rerouting alerts} are dispatched to relevant supply chain 
+stakeholders --- including processors and distributors --- to prevent 
+the movement of potentially compromised poultry batches downstream.
+
+\subsection{Design Principles}
+
+The architecture is governed by three core design principles that 
+distinguish it from existing systems:
+
+\begin{itemize}
+    \item \textbf{Edge-First Inference:} All disease classification logic 
+    executes on the ESP32, ensuring sub-millisecond response times and 
+    independence from cloud infrastructure.
+    \item \textbf{Hardware-Rooted Trust:} ECDSA signatures generated 
+    on-device ensure that the blockchain receives only authenticated, 
+    tamper-proof data, resolving the oracle problem without relying 
+    on third-party aggregators.
+    \item \textbf{Automated Governance:} Self-executing smart contracts 
+    remove human intermediaries from the insurance settlement process, 
+    reducing settlement time from weeks to seconds.
+\end{itemize}
+\section{Hardware Platform and Dataset}
+
+This section describes the physical and logical foundation of the proposed framework. 
+The selection of a robust edge computing node and a biologically grounded dataset 
+are the two pillars on which the intelligence layer rests. The ESP32 microcontroller 
+is chosen for its dual-core architecture and rich peripheral support, while the 
+dataset is carefully engineered to incorporate age-dependent physiological 
+characteristics of broiler flocks. Together, these components provide the 
+hardware-software synergy required to bridge raw environmental sensing with 
+decentralized financial protocols.
+
+% ---------------------------------------------------------------
+\subsection{ESP32 Microcontroller Architecture}
+% ---------------------------------------------------------------
+
+The ESP32 (Espressif Systems) serves as the primary edge computing node in this 
+framework. Its key hardware specifications are summarised in 
+Table~\ref{tab:esp32_specs}. The dual-core Xtensa\textsuperscript{\textregistered} 
+32-bit LX6 microprocessor, operating at up to 240\,MHz, provides the computational 
+headroom to execute neural network inference tensors while simultaneously managing 
+Wi-Fi stack operations and cryptographic signing routines. With 520\,KB of internal 
+SRAM, the device comfortably hosts the optimized TinyML model, which occupies only 
+1.6\,KB of RAM and 14.7\,KB of Flash---well within the resource budget required for 
+concurrent blockchain communication.
+
+\begin{table}[h]
+\centering
+\caption{ESP32 Hardware Specifications}
+\label{tab:esp32_specs}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Parameter}        & \textbf{Specification}              \\ \hline
+Processor                 & Dual-core Xtensa\textsuperscript{\textregistered} LX6, 32-bit \\ \hline
+Clock Frequency           & Up to 240\,MHz                      \\ \hline
+Internal SRAM             & 520\,KB                             \\ \hline
+Flash Memory              & 4\,MB (external SPI)                \\ \hline
+Wireless Connectivity     & Wi-Fi 802.11 b/g/n, Bluetooth 4.2  \\ \hline
+ADC Resolution            & 12-bit, up to 18 channels           \\ \hline
+Digital I/O               & 34 programmable GPIO pins           \\ \hline
+Communication Interfaces  & SPI, I\textsuperscript{2}C, UART, I\textsuperscript{2}S \\ \hline
+Operating Voltage         & 3.3\,V                              \\ \hline
+TinyML Model RAM Usage    & 1.6\,KB                             \\ \hline
+TinyML Model Flash Usage  & 14.7\,KB                            \\ \hline
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------
+\subsection{Environmental Sensor Suite}
+% ---------------------------------------------------------------
+
+To capture a comprehensive biological signature of the poultry shed, the ESP32 
+interfaces with a multivariate sensor suite. Each sensor is selected to monitor 
+a distinct physiological or environmental indicator critical to flock health, 
+as described in Table~\ref{tab:sensors}.
+
+
+
+\textbf{Temperature and Humidity (DHT22):} The DHT22 provides high-precision digital 
+readings of ambient temperature and relative humidity, which are the primary 
+indicators of thermal stress in broiler flocks.
+
+\textbf{Ammonia and CO\textsubscript{2} (MQ-135, MQ-7):} The MQ-series gas sensors 
+are calibrated to detect NH\textsubscript{3} and CO\textsubscript{2} concentrations 
+via 12-bit ADC channels. These gases are critical markers of respiratory health 
+and ventilation efficiency in the poultry shed.
+
+\textbf{Light Intensity (BH1750):} The BH1750 digital ambient light sensor communicates 
+over I\textsuperscript{2}C. Light intensity influences circadian rhythm and feeding 
+behaviour in broilers, and anomalous readings serve as an indirect welfare indicator.
+
+\textbf{Age Group Input:} A rotary encoder connected to GPIO32 provides a discrete 
+lifecycle stage input (0--6 representing Weeks 1--16), incorporating the bird's 
+developmental context directly into the inference feature vector.
+
+% ---------------------------------------------------------------
+\subsection{Hardware Simulation and Circuit Layout}
+% ---------------------------------------------------------------
+
+Prior to physical deployment, the complete circuit and embedded C++ firmware were 
+validated in the \texttt{Wokwi} online simulation environment. Virtual sliders 
+were used to represent dynamically varying environmental parameters, allowing 
+systematic testing of sensor fusion logic, ECDSA digital signature generation, 
+and oracle trigger conditions under controlled scenarios before committing to 
+hardware assembly.
+
+Figure~\ref{fig:esp32_sim} illustrates the simulated hardware layout, showing the 
+wiring of all sensor modules to the ESP32 node and the virtual slider panel used 
+to simulate environmental inputs. The colour-coded legend distinguishes power lines 
+(3V3/GND), digital signal lines, ADC channels, and I\textsuperscript{2}C buses 
+(SCL/SDA). The simulation confirmed correct data flow from the perception layer 
+through to the intelligence layer under all three target health states: Healthy, 
+Warning, and Outbreak.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\columnwidth]{Figures/esp32_simulation.png}
+    \caption{Wokwi simulation layout of the ESP32 node with multivariate sensor 
+    suite.}
+    \label{fig:esp32_sim}
+\end{figure}
+
+% ---------------------------------------------------------------
+\subsection{Dataset: IEEE/Mendeley Foundation}
+% ---------------------------------------------------------------
+
+The intelligence layer is grounded in a real-world benchmark dataset sourced from 
+the IEEE DataPort and Mendeley repository (Dataset ID: zp4nf2dxbh)~\cite{ieeedataset}. 
+The original dataset comprises 336 high-fidelity observations of temperature, 
+humidity, and light intensity recorded in an active commercial poultry facility. 
+Using real farm telemetry as the biological foundation ensures that the model 
+is trained on authentic environmental patterns rather than purely synthetic data.
+
+% ---------------------------------------------------------------
+\subsection{Age-Aware Feature Engineering}
+% ---------------------------------------------------------------
+
+A primary novelty of this work is the transformation of static environmental 
+telemetry into an \textit{age-aware} feature space. The dataset was augmented 
+with a lifecycle parameter representing discrete growth stages from Week\,1 
+to Week\,16. This is biologically motivated: the thermoneutral zone—the 
+ambient temperature range within which birds maintain homeothermy without 
+metabolic stress—drops from approximately 32\,°C for day-old chicks to 
+20\,°C for adult broilers~\cite{cobb2022guide}. An age-agnostic system 
+would generate systematic false outbreak alerts during the early growth phase 
+where elevated temperatures are physiologically normal. By incorporating the 
+batch age as a core feature, the classifier applies age-appropriate thresholds, 
+eliminating this class of false positives.
+
+% ---------------------------------------------------------------
+\subsection{Data Augmentation and Class Balancing}
+% ---------------------------------------------------------------
+
+To enhance the statistical stability of the deep learning model, the original 
+336 observations were expanded into a balanced set of 1{,}200 samples using 
+a Python augmentation script. Gaussian noise with time constant $\tau$ was 
+applied to real-world readings to simulate realistic sensor fluctuations while 
+preserving the underlying biological signal. The final dataset is balanced 
+across the three target classes---\textbf{Healthy}, \textbf{Warning}, and 
+\textbf{Outbreak}---with deliberate transition gaps between class boundaries 
+derived from Cobb-Vantress Broiler Management Standards~\cite{cobb2022guide}, 
+ensuring model resilience to minor sensor inaccuracies.
+
+Figure~\ref{fig:dataset_sample} presents a representative sample of the raw 
+dataset, showing 23 observations across the five recorded environmental 
+parameters: Temperature (°C), Humidity (\%), CO\textsubscript{2} (ppm), 
+NH\textsubscript{3} (ppm), and Light Intensity (lux). The readings reflect 
+conditions typical of an active broiler facility, with CO\textsubscript{2} 
+values in the range 2{,}400--2{,}993\,ppm and NH\textsubscript{3} values 
+between 20--28\,ppm, providing the statistical variance necessary to train 
+a robust multi-class classifier.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.55\columnwidth]{Figures/dataset_sample.png}
+    \caption{Sample rows from the IEEE/Mendeley poultry environment dataset 
+    (Dataset ID: zp4nf2dxbh) showing the five raw sensor parameters: 
+    Temperature (°C), Humidity (\%), CO\textsubscript{2} (ppm), 
+    NH\textsubscript{3} (ppm), and Light Intensity (lux) recorded in 
+    an active commercial poultry facility.}
+    \label{fig:dataset_sample}
+\end{figure}
+
+The establishment of a high-performance hardware node and a biologically 
+validated age-aware dataset provides the mathematical and physical 
+infrastructure required for reliable on-device disease classification. 
+With the data acquisition layer and hardware constraints fully defined, 
+the following section details the design and optimization of the TinyML 
+classification model for on-device inference on the ESP32.
+
+
+
+
+
+\section{TinyML Implementation}
+
+The transition from conventional cloud-based analytics to edge intelligence represents 
+a fundamental shift in agricultural monitoring. By embedding a quantized neural network 
+directly into the ESP32 microcontroller, the system gains the ability to classify 
+complex multivariate environmental patterns in real time without dependence on cloud 
+infrastructure or network connectivity. This section covers the pre-analysis of input 
+features, the design of the dense neural network architecture, the mathematical 
+formulation of the classification logic, and the experimental results obtained from 
+both model validation and on-device deployment.
+
+% ---------------------------------------------------------------
+\subsection{Design Specifications}
+% ---------------------------------------------------------------
+
+The intelligence layer is engineered to operate strictly within the resource 
+constraints of the ESP32 hardware. The primary design targets are listed in 
+Table~\ref{tab:design_specs}. As demonstrated by the experimental results, 
+the final deployed model significantly exceeds all performance benchmarks.
+
+\begin{table}[h]
+\centering
+\caption{TinyML Intelligence Layer Design Specifications}
+\label{tab:design_specs}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Metric}           & \textbf{Target}  & \textbf{Achieved} \\ \hline
+Peak RAM Usage            & $<$ 2\,KB        & 1.6\,KB           \\ \hline
+Inference Latency         & $<$ 5\,ms        & 1\,ms             \\ \hline
+Classification Accuracy   & $>$ 95\%         & 100\%             \\ \hline
+F1-Score (all classes)    & $>$ 0.95         & 1.00              \\ \hline
+Flash Usage               & ---              & 14.7\,KB          \\ \hline
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------
+\subsection{Pre-Analysis and Model Selection}
+% ---------------------------------------------------------------
+
+Before model training, a multivariate feature analysis was performed to identify 
+the strongest predictors of poultry health status. All six input features were 
+normalized using a \texttt{StandardScaler} to ensure that large-magnitude 
+parameters such as CO\textsubscript{2} (ppm) did not statistically overshadow 
+sensitive low-range parameters such as temperature.
+
+\subsubsection{Feature Importance Analysis}
+
+Figure~\ref{fig:feature_importance} presents the comparative feature importance 
+scores generated by the Edge Impulse platform across all training data. 
+NH\textsubscript{3} emerges as the most dominant predictor, followed closely 
+by CO\textsubscript{2}, confirming that gas concentrations are the most decisive 
+biological indicators for acute outbreak detection. Temperature contributes a 
+moderate importance score, while Age\_Group and Light Intensity provide 
+supplementary contextual signals. This ranking validates the decision to 
+incorporate gas sensors as primary diagnostic inputs and justifies the inclusion 
+of the age-group feature to prevent age-dependent false positives.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\columnwidth]{Figures/feature_importance.jpeg}
+    \caption{Comparative feature importance scores across all training data 
+    generated by Edge Impulse. NH\textsubscript{3} and CO\textsubscript{2} 
+    are identified as the most significant biological indicators, with 
+    Age\_Group providing essential contextual separation between classes.}
+    \label{fig:feature_importance}
+\end{figure}
+
+\subsubsection{Cluster Visualization}
+
+To verify the linear separability of the three target classes prior to 
+training, the 3D Feature Explorer was used to project the six-dimensional 
+feature space into a lower-dimensional representation. As shown in 
+Figure~\ref{fig:feature_explorer}, the three classes---represented as 
+Class~0 (red), Class~1 (green), and Class~2 (magenta)---form distinct, 
+spatially separated clusters with no overlapping regions. This clear 
+class separation confirms that the engineered feature set, including the 
+age-aware lifecycle parameter, provides sufficient discriminative power 
+for a neural network classifier to achieve high precision without 
+requiring complex regularization strategies.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.85\columnwidth]{Figures/feature_explorer.jpeg}
+    \caption{3D feature explorer visualization showing the spatial distribution 
+    of the three health classes: Class~0 --- Healthy (red), Class~1 --- Warning 
+    (green), Class~2 --- Outbreak (magenta). The distinct, non-overlapping 
+    clusters confirm the discriminative sufficiency of the feature set.}
+    \label{fig:feature_explorer}
+\end{figure}
+
+% ---------------------------------------------------------------
+\subsection{Neural Network Architecture}
+% ---------------------------------------------------------------
+
+The classification model was designed and trained within the Edge Impulse 
+embedded machine learning platform. Raw multivariate sensor readings are 
+first passed through a \textbf{Flatten} processing block, which computes 
+the statistical mean of the sensor window, reducing the time-series input 
+to a single-dimensional feature vector suitable for dense layer processing.
+
+The resulting vector is passed to a Dense Neural Network (DNN) comprising 
+three hidden layers in a \textbf{20-10-10} neuron configuration, as 
+illustrated in Figure~\ref{fig:nn_architecture}. The architecture is 
+described layer by layer in Table~\ref{tab:nn_layers}.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\columnwidth]{Figures/nn_architecture.jpeg}
+    \caption{Optimized Dense Neural Network (DNN) architecture designed in 
+    Edge Impulse, comprising an input layer of 6 features, three hidden dense 
+    layers (20-10-10 neurons), and an output layer of 3 classes.}
+    \label{fig:nn_architecture}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Neural Network Layer Configuration}
+\label{tab:nn_layers}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Layer}    & \textbf{Neurons} & \textbf{Activation} & \textbf{Parameters} \\ \hline
+Input             & 6                & ---                 & 6 features          \\ \hline
+Hidden Layer 1    & 20               & ReLU                & 140                 \\ \hline
+Hidden Layer 2    & 10               & ReLU                & 210                 \\ \hline
+Hidden Layer 3    & 10               & ReLU                & 110                 \\ \hline
+Output            & 3                & Softmax             & 33                  \\ \hline
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------
+\subsection{Design Equations}
+% ---------------------------------------------------------------
+
+The classification logic is governed by weighted summation of inputs followed 
+by non-linear activation functions at each layer.
+
+\subsubsection{Rectified Linear Unit (ReLU)}
+
+ReLU activation is applied in all three hidden layers to introduce non-linearity 
+while preventing the vanishing gradient problem, ensuring computational efficiency 
+on the fixed-point arithmetic units of the ESP32:
+
+\begin{equation}
+    f(x) = \max(0,\, x)
+    \label{eq:relu}
+\end{equation}
+
+\subsubsection{Softmax Output}
+
+The output layer applies the Softmax function to convert the raw logit scores 
+$\mathbf{z}$ into a normalized probability distribution over the three health classes:
+
+\begin{equation}
+    \sigma(\mathbf{z})_i = \frac{e^{z_i}}{\displaystyle\sum_{j=1}^{3} e^{z_j}}, 
+    \quad i \in \{0,\, 1,\, 2\}
+    \label{eq:softmax}
+\end{equation}
+
+where indices $i = 0$, $1$, and $2$ correspond to the \textit{Healthy}, 
+\textit{Warning}, and \textit{Outbreak} classes respectively. The predicted 
+class is the index with the highest output probability:
+
+\begin{equation}
+    \hat{y} = \arg\max_{i}\; \sigma(\mathbf{z})_i
+    \label{eq:argmax}
+\end{equation}
+
+% ---------------------------------------------------------------
+\subsection{Quantization for Edge Deployment}
+% ---------------------------------------------------------------
+
+Following training, the finalized model was subjected to \textbf{Int8 
+Quantization} using the Edge Impulse EON\texttrademark{} Compiler. This 
+process converts 32-bit floating-point weights and activations to 8-bit 
+integer representations, reducing the model footprint by approximately 
+4$\times$ with negligible degradation in classification accuracy. The 
+quantized model is exported as a TensorFlow Lite Micro (TFLM) binary 
+and compiled directly into the ESP32 firmware, enabling inference to 
+execute entirely on-device without any external compute dependency.
+
+% ---------------------------------------------------------------
+\subsection{Experimental Results}
+% ---------------------------------------------------------------
+
+\subsubsection{Classification Performance}
+
+The quantized model was evaluated on a held-out test partition of the 
+augmented dataset. Figure~\ref{fig:confusion_matrix} presents the 
+confusion matrix and post-validation feature explorer. The model achieves 
+\textbf{100\% classification accuracy} across all three classes, with 
+an F1-Score of 1.00 for each class and zero uncertain predictions. 
+The post-validation feature explorer confirms that all test samples 
+are correctly assigned to their respective clusters, demonstrating 
+that the model has learned the biological decision boundaries without 
+overfitting to the training data.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\columnwidth]{Figures/confusion_matrix_final.jpeg}
+    \caption{Classification confusion matrix and post-validation feature 
+    explorer. All three classes --- Class~0 (Healthy), Class~1 (Warning), 
+    and Class~2 (Outbreak) --- achieve 100\% classification accuracy with 
+    F1-Score = 1.00 and zero uncertain predictions.}
+    \label{fig:confusion_matrix}
+\end{figure}
+
+\subsubsection{On-Device Efficiency}
+
+The quantized model was deployed onto the physical ESP32 hardware and 
+benchmarked using the EON\texttrademark{} Compiler engine. 
+Figure~\ref{fig:on_device} presents the measured on-device performance 
+metrics. The inference latency of \textbf{1\,ms} is five times faster 
+than the 5\,ms design target, with a peak RAM consumption of 
+\textbf{1.6\,KB} and a Flash footprint of \textbf{14.7\,KB}. These 
+results confirm that the model runs concurrently with the Wi-Fi 
+networking stack and ECDSA cryptographic signing routines without 
+resource contention, validating the feasibility of the proposed 
+edge-intelligence architecture.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\columnwidth]{Figures/on_device_performance.jpeg}
+    \caption{On-device performance metrics measured on the ESP32 using the 
+    EON\texttrademark{} Compiler: Inferencing time = 1\,ms, Peak RAM 
+    Usage = 1.6\,KB, Flash Usage = 14.7\,KB.}
+    \label{fig:on_device}
+\end{figure}
+
+The successful training, quantization, and deployment of the TinyML model 
+establishes the intelligence layer of the proposed framework. A 100\% 
+classification accuracy within a 1.6\,KB memory footprint, achieved 
+through age-aware feature engineering and Int8 quantization, demonstrates 
+the feasibility of autonomous on-device disease surveillance for 
+resource-constrained agricultural environments. With the intelligence 
+layer fully verified, the following section describes how these 
+AI-generated alerts are cryptographically authenticated and immutably 
+recorded through the blockchain and smart contract layer.
+
+
+
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+
+\end{document}

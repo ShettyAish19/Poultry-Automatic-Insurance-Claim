@@ -1,0 +1,98 @@
+\chapter{System Integration and End-to-End Testing}
+
+The realization of a functional agricultural surveillance and automation framework depends entirely on the seamless integration of its distinct layers. Shifting from isolated modules—the localized TinyML model, the Python Flask gateway, the Pinata IPFS file storage service, and the Ganache Ethereum ledger—into a unified data pipeline introduces critical integration boundaries. This chapter elaborates on the system architecture topology, the step-by-step setup and boot sequence of the node network, the payload structure design, and the complete end-to-end execution flow of an environmental telemetry transaction.
+
+\section[System Integration Topology]{\textbf{System Integration Topology}}
+The integrated framework operates as a three-tier system: the Perception and Intelligence tier (ESP32 Edge Node), the Middleware and Gateway tier (Flask Oracle \& IPFS), and the Trust and Automation tier (Ethereum Solidity Contract). The data flows unidirectionally from the physical coop environment to the decentralized ledger, triggering reactive interfaces. This layout is visualized in Figure \ref{fig:integration_topology}.
+
+\begin{figure}[H]
+\centering
+	\includegraphics[width=0.85\textwidth]{Figures/system_integration_diagram}
+	\caption{End-to-end system integration and data processing topology}
+	\label{fig:integration_topology}
+\end{figure}
+
+The topology ensures that raw, volatile parameters are processed instantly on the edge, while only compressed, cryptographically anchored content identifiers (CIDs) and automated payment states are broadcast to the distributed ledger. This minimizes the compute load on the network while maintaining auditability.
+
+\section[Setup and Boot Sequence]{\textbf{Setup and Boot Sequence}}
+To establish a running state, the network nodes must be initialized in a specific order to establish socket connections and bind contract instances:
+\begin{enumerate}
+    \item \textbf{EVM Ledger Launch (Ganache):} The local Ethereum provider is launched on port \texttt{7545}. A seed account is designated as the Insurer/Deployer and funded with test Ether. A second account is designated as the authorized AI Oracle.
+    \item \textbf{Contract Compilation \& Deployment:} The Solidity contract is compiled and deployed via Remix IDE. The deployer funds the contract with test Ether to establish the active insurance pool.
+    \item \textbf{Environment Variable Binding:} The deployed contract address, ABI definitions, and the private key of the authorized AI Oracle are saved into the \texttt{.env} file.
+    \item \textbf{Oracle and API Listener Launch:} The Python Flask application is executed. It reads the local variables, instantiates a connection to Ganache using Web3.py, and starts listening for incoming HTTP payloads on port \texttt{5000}.
+    \item \textbf{Dashboard Launch:} The Streamlit app is run, connecting to the same Ganache provider to retrieve historical blocks, query events, and display active batch parameters.
+    \item \textbf{ESP32 Client Execution:} The edge hardware boots, connects to the local Wi-Fi router, preheats the air quality sensors, and starts the periodic TinyML evaluation loop.
+\end{enumerate}
+
+\section[Data Payload Architecture]{\textbf{Data Payload Architecture}}
+To bridge the different execution runtimes, the system utilizes standardized JSON schemas. 
+
+\subsection{ESP32 to Flask HTTP Schema}
+The edge node compiles sensor readings and classification classifications into a lightweight HTTP POST payload:
+\begin{lstlisting}[basicstyle=\small\ttfamily, frame=single, caption=Sensor payload sent by edge hardware]
+{
+    "batchID": 101,
+    "result": 0,
+    "age": 4,
+    "temp": 28.5,
+    "hum": 55.0,
+    "co2": 2600.0,
+    "nh3": 21.0,
+    "light": 15.0
+}
+\end{lstlisting}
+
+\subsection{Flask to IPFS Telemetry Schema}
+The Flask middleware enriches this payload by attaching a high-resolution Unix timestamp. This package is converted into a binary string and posted to IPFS:
+\begin{lstlisting}[basicstyle=\small\ttfamily, frame=single, caption=Off-chain log layout pinned to IPFS]
+{
+    "batchID": 101,
+    "timestamp": 1782072330,
+    "telemetry": {
+        "temp": 28.5,
+        "hum": 55.0,
+        "co2": 2600.0,
+        "nh3": 21.0,
+        "light": 15.0
+    }
+}
+\end{lstlisting}
+
+\section[End-to-End Data Flow Sequence]{\textbf{End-to-End Data Flow Sequence}}
+Once the nodes are synchronized, the complete operational pipeline execution proceeds through a series of transactional steps:
+
+\begin{figure}[H]
+\centering
+	\includegraphics[width=0.85\textwidth]{Figures/payout_execution_flow}
+	\caption{Transaction execution flow diagram from telemetry to insurance payout}
+	\label{fig:payout_flow}
+\end{figure}
+
+\begin{enumerate}
+    \item \textbf{Environmental Perception:} The DHT22 and MQ-135 sensors read the coop atmosphere.
+    \item \textbf{Local Inference:} The local TinyML decision logic evaluates the input vector. If an outbreak condition (e.g., NH$_3 > 25.0$ ppm and Temp $> 31.5^\circ$C) is met, the classifier sets \texttt{result = 2}.
+    \item \textbf{Gateway Uplink:} The ESP32 formats the JSON packet and posts it over local Wi-Fi to the Flask API endpoint at \texttt{/update}.
+    \item \textbf{Off-chain Preservation:} The Flask server intercepts the payload, extracts raw telemetry values, and pins them to IPFS via the Pinata REST API, receiving the IPFS CID hash.
+    \item \textbf{On-chain Transaction Assembly:} The Flask gateway calls Web3.py to compile the bytecode transaction targeting the contract's \texttt{updateHealth} function.
+    \item \textbf{Cryptographic Signing \& Broadcast:} The gateway signs the transaction using the Oracle's private key and pushes it to Ganache.
+    \item \textbf{Block Mining \& Parametric Validation:} The local EVM miner commits the transaction. The smart contract validates the sender. Upon verifying the status code is \texttt{2} (Outbreak), the EVM self-executes the payable transfer, sending the insurance payout directly to the farmer's registered wallet.
+    \item \textbf{Event Propagation:} The smart contract emits a \texttt{Payout} event containing the farmer's address and the payout amount.
+    \item \textbf{Reactive Frontend Update:} The Streamlit app detects the mined block, updates the visual stage progress, shows the new IPFS telemetry metrics, and displays the payout logs.
+\end{enumerate}
+
+\vspace{0.5cm}
+
+\section[Timeline Provenance Auditing]{\textbf{Timeline Provenance Auditing}}
+The chronological timeline logs queried dynamically from Ganache events provide complete auditability for the supply chain. Figure \ref{fig:timeline_screenshots} displays the timeline states rendered on the Streamlit dashboard:
+
+\begin{figure}[H]
+\centering
+	\includegraphics[width=0.45\textwidth]{Figures/4}
+	\hfill
+	\includegraphics[width=0.45\textwidth]{Figures/3}
+	\caption{Streamlit dashboard timeline views showing collapsed stages (left) and expanded blockchain transactions details (right)}
+	\label{fig:timeline_screenshots}
+\end{figure}
+
+The successful binding of hardware, local classification, gateway communication, and decentralized execution validates the end-to-end data pipeline. This chapter described the integration topology, setup sequences, payload formats, and transactional pathways of the poultry supply chain. By automating the data flow from physical sensors to blockchain payout events, the system achieves a secure, zero-intervention workflow. The next chapter will focus on evaluating the performance of this integrated system, analyzing classification accuracy and execution latencies.
