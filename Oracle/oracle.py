@@ -105,7 +105,7 @@ ORACLE_PRIVATE_KEY = PRIVATE_KEY_INPUT
 #   - Fund with 10 ETH
 #   - Constructor param (AI Oracle): 0x4939e30F8A95D284b592843bA3e8972Ed02134BB
 # Then copy the contract address here:
-CONTRACT_ADDRESS = w3.to_checksum_address("0xe78A0F7E598Cc8b0Bb87894B0F60dD2a88d6a8Ab")
+CONTRACT_ADDRESS = w3.to_checksum_address("0x5b1869D9A4C187F2EAa108f3062412ecf0526b24")
 
 # 4. Your ABI
 CONTRACT_ABI = json.loads('''[

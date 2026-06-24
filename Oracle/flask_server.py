@@ -22,7 +22,7 @@ oracle_account = w3.eth.account.from_key(PRIVATE_KEY_INPUT)
 ORACLE_ADDRESS = oracle_account.address
 ORACLE_PRIVATE_KEY = PRIVATE_KEY_INPUT
 
-CONTRACT_ADDRESS = w3.to_checksum_address("0xe78A0F7E598Cc8b0Bb87894B0F60dD2a88d6a8Ab")
+CONTRACT_ADDRESS = w3.to_checksum_address("0x5b1869D9A4C187F2EAa108f3062412ecf0526b24")
 
 CONTRACT_ABI = json.loads('''[
 	{
