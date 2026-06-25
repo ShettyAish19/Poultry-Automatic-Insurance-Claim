@@ -8,6 +8,8 @@ import hashlib
 import time
 import requests
 
+from farmer_registry import BATCH_FARMERS, get_known_accounts, farmer_name_for_batch
+
 
 # --- HELPERS FOR TIMELINE ---
 def fetch_lifecycle_timeline(batch_id):
@@ -23,7 +25,7 @@ def fetch_lifecycle_timeline(batch_id):
                 "block": 0,
                 "tx_hash": "Initial Setup",
                 "title": "🐣 Batch Registered & Incubated",
-                "details": f"Registered Farmer Owner: `{b[1]}`\n\nInitial stage: `Farm`"
+                "details": f"Registered Farmer: **{farmer_name_for_batch(batch_id) or b[1]}**\n\nOwner address: `{b[1]}`\n\nInitial stage: `Farm`"
             })
     except Exception as ex:
         print("Error checking batch registration:", ex)
@@ -85,9 +87,9 @@ GANACHE_URL = "http://127.0.0.1:7545"
 w3 = Web3(Web3.HTTPProvider(GANACHE_URL))
 
 if w3.is_connected():
-    print("✅ Python is successfully connected to Ganache!")
+    print("[OK] Python is successfully connected to Ganache!")
 else:
-    print("❌ Python CANNOT connect to Ganache. Check port 7545!")
+    print("[ERROR] Python CANNOT connect to Ganache. Check port 7545!")
 
 # --- MANDATORY CONFIGURATION ---
 # 1. Paste ONLY your Private Key from Ganache (Account #0 - Deployer)
@@ -105,7 +107,7 @@ ORACLE_PRIVATE_KEY = PRIVATE_KEY_INPUT
 #   - Fund with 10 ETH
 #   - Constructor param (AI Oracle): 0x4939e30F8A95D284b592843bA3e8972Ed02134BB
 # Then copy the contract address here:
-CONTRACT_ADDRESS = w3.to_checksum_address("0x5b1869D9A4C187F2EAa108f3062412ecf0526b24")
+CONTRACT_ADDRESS = w3.to_checksum_address("0xe78A0F7E598Cc8b0Bb87894B0F60dD2a88d6a8Ab")
 
 # 4. Your ABI
 CONTRACT_ABI = json.loads('''[
@@ -359,6 +361,23 @@ CONTRACT_ABI = json.loads('''[
 
 contract = w3.eth.contract(address=CONTRACT_ADDRESS, abi=CONTRACT_ABI)
 
+
+def account_label(addr):
+    cs = w3.to_checksum_address(addr)
+    return get_known_accounts().get(cs, f"{addr[:10]}...{addr[-6:]}")
+
+
+def party_label(batch_id, addr):
+    info = BATCH_FARMERS.get(batch_id)
+    if info and w3.to_checksum_address(info["address"]) == w3.to_checksum_address(addr):
+        return f"Farmer — {info['name']}"
+    return account_label(addr)
+
+
+def payout_farmer_label(batch_id, farmer_addr):
+    return farmer_name_for_batch(batch_id) or account_label(farmer_addr)
+
+
 # --- 2. FLASK SERVER (API for ESP32) ---
 app = Flask(__name__)
 
@@ -399,10 +418,10 @@ def upload_to_ipfs(batch_id, telemetry_data):
             response = requests.post(url, json=payload, headers=headers)
             if response.status_code == 200:
                 cid = response.json()["IpfsHash"]
-                print(f"✅ Real IPFS Upload success. CID: {cid}")
+                print(f"[OK] Real IPFS Upload success. CID: {cid}")
                 return cid
         except Exception as e:
-            print(f"⚠️ Real IPFS Upload failed (falling back to mock): {e}")
+            print(f"[WARN] Real IPFS Upload failed (falling back to mock): {e}")
 
     # Fallback to local mock storage
     serialized = json.dumps(telemetry_data, sort_keys=True)
@@ -418,7 +437,7 @@ def upload_to_ipfs(batch_id, telemetry_data):
             "telemetry": telemetry_data
         }, f, indent=4)
         
-    print(f"📁 Local Mock IPFS upload saved: {local_path} (CID: {mock_cid})")
+    print(f"[INFO] Local Mock IPFS upload saved: {local_path} (CID: {mock_cid})")
     return mock_cid
 
 @app.route('/update', methods=['POST'])
@@ -741,18 +760,7 @@ with col_logs:
             st.info("No insurance payouts recorded on the blockchain yet.")
         else:
             for e in all_events:
-                # resolve farmer name if known
-                _known = {
-                    "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1": "PoultryShield Insurance Co.",
-                    "0x22d491Bde2303f2f43325b2108D26f1eAbA1e32b": "Farmer — Arjun Nair",
-                    "0xE11BA2b4D45Eaed5996Cd0823791E0C93114882d": "Processor — SunFresh Foods Ltd.",
-                    "0xd03ea8624C8C5987235048901fB614fDcA89b117": "Distributor — AgriRoute Logistics",
-                    "0x95cED938F7991cd0dFcb48F0a06a40FA1aF46EBC": "Retailer — FreshMart Stores",
-                }
-                farmer_display = _known.get(
-                    w3.to_checksum_address(e.args.farmer),
-                    f"{e.args.farmer[:10]}...{e.args.farmer[-6:]}"
-                )
+                farmer_display = payout_farmer_label(e.args.batchID, e.args.farmer)
                 st.markdown(f"""
                 <div class='payout-log-box'>
                     <span style='color: #a5b4fc; font-weight: bold;'>&#128176; Payout Settled</span>
@@ -785,6 +793,13 @@ else:
 
         else:
             st.markdown(f"## 📦 Tracking Batch ID: #{st.session_state.active_batch}")
+            _batch_farmer = farmer_name_for_batch(st.session_state.active_batch)
+            if _batch_farmer:
+                st.markdown(
+                    f"<p style='color:#a5b4fc;font-size:1.05rem;margin-top:-0.5rem;'>"
+                    f"Registered Farmer: <b style='color:#e0e7ff;'>{_batch_farmer}</b></p>",
+                    unsafe_allow_html=True,
+                )
             
             # A. Visual supply chain timeline path
             stage_names = ["Hatchery", "Farm", "Processing", "Distribution", "Retail"]
@@ -989,17 +1004,8 @@ else:
                 _ob_coverage   = 0.05 if _ob_age > 8 else 0.01
                 _ob_pool       = float(w3.from_wei(w3.eth.get_balance(CONTRACT_ADDRESS), "ether"))
 
-                _ob_known = {
-                    "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1": "PoultryShield Insurance Co.",
-                    "0xFFcf8FDEE72ac11b5c542428B35EEF5769C409f0": "AI Oracle Node",
-                    "0x22d491Bde2303f2f43325b2108D26f1eAbA1e32b": "Farmer — Arjun Nair",
-                    "0xE11BA2b4D45Eaed5996Cd0823791E0C93114882d": "Processor — SunFresh Foods Ltd.",
-                    "0xd03ea8624C8C5987235048901fB614fDcA89b117": "Distributor — AgriRoute Logistics",
-                    "0x95cED938F7991cd0dFcb48F0a06a40FA1aF46EBC": "Retailer — FreshMart Stores",
-                }
                 def _ob_lbl(a):
-                    return _ob_known.get(w3.to_checksum_address(a),
-                                         a[:10] + "..." + a[-6:])
+                    return party_label(st.session_state.active_batch, a)
 
                 # Fetch the payout tx for this batch
                 _ob_payouts = []
@@ -1063,7 +1069,7 @@ else:
                             <div style='font-size:0.7rem;color:#a5b4fc;text-transform:uppercase;
                                         font-weight:700;letter-spacing:0.09em;margin-bottom:8px;'>Insured Farmer (Claim Recipient)</div>
                             <div style='font-size:1rem;color:#e0e7ff;font-weight:700;'>
-                                &#128104;&#8205;&#127806; {_ob_lbl(_ob_owner)}</div>
+                                &#128104;&#8205;&#127806; {payout_farmer_label(st.session_state.active_batch, _ob_owner)}</div>
                             <div style='font-family:monospace;font-size:0.75rem;color:#64748b;margin-top:3px;'>{_ob_owner}</div>
                             <div style='margin-top:10px;font-size:0.8rem;color:#94a3b8;'>
                                 Batch age: <b style='color:#c7d2fe;'>{_ob_age} weeks</b></div>
@@ -1107,7 +1113,7 @@ else:
                                 </span>
                                 <div style='color:#94a3b8;font-size:0.78rem;margin-top:3px;'>
                                     Block #{_op["block"]} &nbsp;|&nbsp;
-                                    To: <b style='color:#e0e7ff;'>{_ob_lbl(_op["farmer"])}</b>
+                                    To: <b style='color:#e0e7ff;'>{payout_farmer_label(st.session_state.active_batch, _op["farmer"])}</b>
                                 </div>
                             </div>
                             <div style='text-align:right;'>
@@ -1146,17 +1152,8 @@ else:
                 )
 
                 # ── Known account labels ──────────────────────────────────
-                known_accounts = {
-                    "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1": "PoultryShield Insurance Co.",
-                    "0xFFcf8FDEE72ac11b5c542428B35EEF5769C409f0": "AI Oracle Node",
-                    "0x22d491Bde2303f2f43325b2108D26f1eAbA1e32b": "Farmer — Arjun Nair",
-                    "0xE11BA2b4D45Eaed5996Cd0823791E0C93114882d": "Processor — SunFresh Foods Ltd.",
-                    "0xd03ea8624C8C5987235048901fB614fDcA89b117": "Distributor — AgriRoute Logistics",
-                    "0x95cED938F7991cd0dFcb48F0a06a40FA1aF46EBC": "Retailer — FreshMart Stores",
-                }
                 def label(addr):
-                    cs = w3.to_checksum_address(addr)
-                    return known_accounts.get(cs, known_accounts.get(addr, addr[:10] + "..." + addr[-6:]))
+                    return party_label(st.session_state.active_batch, addr)
 
                 # ── Build ownership chain from Transfer events (fix: use dict key 'from') ──
                 farmer_chain = []
@@ -1240,7 +1237,11 @@ else:
                     payouts_for = payout_map.get(farmer_addr, [])
                     total_paid  = sum(p["amount_eth"] for p in payouts_for)
                     is_current  = farmer_addr.lower() == b[1].lower()
-                    farmer_name = label(farmer_addr)
+                    farmer_name = (
+                        farmer_name_for_batch(st.session_state.active_batch)
+                        if is_current and farmer_name_for_batch(st.session_state.active_batch)
+                        else label(farmer_addr)
+                    )
 
                     if payouts_for:
                         claim_badge = f"<span style='background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.35);padding:4px 13px;border-radius:20px;font-size:0.8rem;font-weight:700;'>&#10003; CLAIM PAID &mdash; {total_paid:.4f} ETH</span>"
@@ -1419,17 +1420,8 @@ else:
 
                 total_disbursed = sum(x["amount"] for x in _retail_payouts)
 
-                # Known names
-                _ka = {
-                    "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1": "PoultryShield Insurance Co.",
-                    "0x22d491Bde2303f2f43325b2108D26f1eAbA1e32b": "Farmer — Arjun Nair",
-                    "0xE11BA2b4D45Eaed5996Cd0823791E0C93114882d": "Processor — SunFresh Foods Ltd.",
-                    "0xd03ea8624C8C5987235048901fB614fDcA89b117": "Distributor — AgriRoute Logistics",
-                    "0x95cED938F7991cd0dFcb48F0a06a40FA1aF46EBC": "Retailer — FreshMart Stores",
-                    "0xFFcf8FDEE72ac11b5c542428B35EEF5769C409f0": "AI Oracle Node",
-                }
                 def _lbl(a):
-                    return _ka.get(w3.to_checksum_address(a), a[:10]+"..."+a[-6:])
+                    return payout_farmer_label(st.session_state.active_batch, a)
 
                 insurer_addr_r = contract.functions.insurer().call()
                 pool_bal = float(w3.from_wei(w3.eth.get_balance(CONTRACT_ADDRESS), "ether"))

@@ -11,9 +11,9 @@ GANACHE_URL = "http://127.0.0.1:7545"
 w3 = Web3(Web3.HTTPProvider(GANACHE_URL))
 
 if w3.is_connected():
-    print("✅ Python is successfully connected to Ganache!")
+    print("[OK] Python is successfully connected to Ganache!")
 else:
-    print("❌ Python CANNOT connect to Ganache. Check port 7545!")
+    print("[ERROR] Python CANNOT connect to Ganache. Check port 7545!")
 
 # --- MANDATORY CONFIGURATION ---
 PRIVATE_KEY_INPUT = "0x6cbed15c793ce57650b9877cf6fa156fbef513c4e6134f022a85b1ffdd59b2a1"
@@ -22,7 +22,7 @@ oracle_account = w3.eth.account.from_key(PRIVATE_KEY_INPUT)
 ORACLE_ADDRESS = oracle_account.address
 ORACLE_PRIVATE_KEY = PRIVATE_KEY_INPUT
 
-CONTRACT_ADDRESS = w3.to_checksum_address("0x5b1869D9A4C187F2EAa108f3062412ecf0526b24")
+CONTRACT_ADDRESS = w3.to_checksum_address("0xe78A0F7E598Cc8b0Bb87894B0F60dD2a88d6a8Ab")
 
 CONTRACT_ABI = json.loads('''[
 	{
@@ -315,10 +315,10 @@ def upload_to_ipfs(batch_id, telemetry_data):
             response = requests.post(url, json=payload, headers=headers)
             if response.status_code == 200:
                 cid = response.json()["IpfsHash"]
-                print(f"✅ Real IPFS Upload success. CID: {cid}")
+                print(f"[OK] Real IPFS Upload success. CID: {cid}")
                 return cid
         except Exception as e:
-            print(f"⚠️ Real IPFS Upload failed (falling back to mock): {e}")
+            print(f"[WARN] Real IPFS Upload failed (falling back to mock): {e}")
 
     # Fallback to local mock storage
     serialized = json.dumps(telemetry_data, sort_keys=True)
@@ -334,7 +334,7 @@ def upload_to_ipfs(batch_id, telemetry_data):
             "telemetry": telemetry_data
         }, f, indent=4)
         
-    print(f"📁 Local Mock IPFS upload saved: {local_path} (CID: {mock_cid})")
+    print(f"[INFO] Local Mock IPFS upload saved: {local_path} (CID: {mock_cid})")
     return mock_cid
 
 @app.route('/update', methods=['POST'])

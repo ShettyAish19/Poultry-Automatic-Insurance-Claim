@@ -1,6 +1,10 @@
 import os
-import json
+import re
+import sys
 from web3 import Web3
+
+sys.path.insert(0, os.path.dirname(__file__))
+from farmer_registry import BATCH_FARMERS, farmer_address_for_batch
 
 GANACHE_URL = "http://127.0.0.1:7545"
 w3 = Web3(Web3.HTTPProvider(GANACHE_URL))
@@ -8,11 +12,9 @@ if not w3.is_connected():
     print("Cannot connect to Ganache!")
     exit(1)
 
-# Contract details
 CONTRACT_ADDRESS = None
 with open(os.path.join("Oracle", "oracle.py"), "r", encoding="utf-8") as f:
     content = f.read()
-import re
 match = re.search(r'CONTRACT_ADDRESS\s*=\s*w3\.to_checksum_address\(["\']([0-9a-fA-FcxX]+)["\']\)', content)
 if match:
     CONTRACT_ADDRESS = w3.to_checksum_address(match.group(1))
@@ -51,27 +53,24 @@ MINIMAL_ABI = [
 ]
 
 contract = w3.eth.contract(address=CONTRACT_ADDRESS, abi=MINIMAL_ABI)
-
-insurer_private_key = "0x4f3edf983ac636a65a842ce7c78d9aa706d3b113bce9c46f30d7d21715b23b1d"
-insurer_account = w3.eth.account.from_key(insurer_private_key)
+insurer_address = w3.to_checksum_address(w3.eth.accounts[0])
 
 batch_id = 101
-farmer_address = "0x22d491Bde2303f2f43325b2108D26f1eAbA1e32b"
+farmer_address = w3.to_checksum_address(farmer_address_for_batch(batch_id))
+farmer_name = BATCH_FARMERS[batch_id]["name"]
 
-# Check if batch already exists
 batch_info = contract.functions.batches(batch_id).call()
-if batch_info[6]: # exists field
+if batch_info[6]:
     print(f"Batch {batch_id} already registered.")
 else:
-    print(f"Registering Batch {batch_id} for Farmer {farmer_address}...")
-    nonce = w3.eth.get_transaction_count(insurer_account.address)
+    print(f"Registering Batch {batch_id} for Farmer {farmer_name} ({farmer_address})...")
     tx = contract.functions.registerBatch(batch_id, farmer_address).build_transaction({
-        'from': insurer_account.address,
-        'nonce': nonce,
+        'from': insurer_address,
+        'nonce': w3.eth.get_transaction_count(insurer_address),
         'gas': 200000,
-        'gasPrice': w3.eth.gas_price if hasattr(w3.eth, 'gas_price') else w3.to_wei('1', 'gwei')
+        'gasPrice': w3.eth.gas_price,
+        'chainId': w3.eth.chain_id,
     })
-    signed_tx = w3.eth.account.sign_transaction(tx, private_key=insurer_private_key)
-    tx_hash = w3.eth.send_raw_transaction(signed_tx.raw_transaction)
+    tx_hash = w3.eth.send_transaction(tx)
     w3.eth.wait_for_transaction_receipt(tx_hash)
     print(f"Batch {batch_id} successfully registered on-chain!")
