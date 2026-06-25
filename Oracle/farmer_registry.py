@@ -34,3 +34,11 @@ def farmer_address_for_batch(batch_id):
 def farmer_name_for_batch(batch_id):
     info = BATCH_FARMERS.get(batch_id)
     return f"Farmer — {info['name']}" if info else None
+
+
+def batch_for_address(address):
+    checksum_addr = address and address.lower()
+    for batch_id, info in BATCH_FARMERS.items():
+        if info["address"].lower() == checksum_addr:
+            return batch_id
+    return None

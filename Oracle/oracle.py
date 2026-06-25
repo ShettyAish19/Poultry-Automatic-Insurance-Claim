@@ -8,7 +8,7 @@ import hashlib
 import time
 import requests
 
-from farmer_registry import BATCH_FARMERS, get_known_accounts, farmer_name_for_batch
+from farmer_registry import BATCH_FARMERS, get_known_accounts, farmer_name_for_batch, batch_for_address
 
 
 # --- HELPERS FOR TIMELINE ---
@@ -81,6 +81,56 @@ def fetch_lifecycle_timeline(batch_id):
     # Sort timeline
     timeline.sort(key=lambda x: x["block"])
     return timeline
+
+POULTRY_INVENTORY = {
+    101: {"eggs": 1200, "chicks": 180, "chickens": 620},
+    102: {"eggs": 1450, "chicks": 170, "chickens": 630},
+    103: {"eggs": 1100, "chicks": 160, "chickens": 640},
+    104: {"eggs": 1300, "chicks": 150, "chickens": 700},
+    105: {"eggs": 950,  "chicks": 140, "chickens": 630},
+}
+
+ETH_TO_INR = 280000  # Approximate display conversion rate
+
+def eth_to_inr(amount_eth):
+    return amount_eth * ETH_TO_INR
+
+
+def format_eth_inr(amount_eth, precision=4):
+    return f"{amount_eth:.{precision}f} ETH (~₹{eth_to_inr(amount_eth):,.0f})"
+
+
+def get_batch_poultry_details(batch_id):
+    return POULTRY_INVENTORY.get(batch_id, {"eggs": 0, "chicks": 0, "chickens": 0})
+
+
+def get_isolation_recommendations(telemetry_data):
+    if not telemetry_data:
+        return []
+
+    alerts = []
+    temp = telemetry_data.get("temp", 0)
+    hum = telemetry_data.get("hum", 0)
+    co2 = telemetry_data.get("co2", 0)
+    nh3 = telemetry_data.get("nh3", 0)
+
+    if temp > 30:
+        alerts.append("Heat Alert: isolate heat-sensitive chicks and laying hens into cooler, ventilated pens.")
+    if hum > 65:
+        alerts.append("Humidity Alert: protect eggs and young birds by creating dry separation zones.")
+    if co2 > 2800:
+        alerts.append("Air Quality Alert: boost ventilation and relocate flocks away from stale-air sections.")
+    if nh3 > 22:
+        alerts.append("Ammonia Alert: quarantine affected birds and inspect litter and manure management.")
+
+    if not alerts:
+        return ["No active health alerts detected: current batch telemetry is within safe operating thresholds."]
+
+    # Add a summary line when multiple conditions are present
+    if len(alerts) > 1:
+        alerts.insert(0, "Multiple health alerts detected: apply targeted isolation and corrective actions immediately.")
+
+    return alerts
 
 # --- 1. BLOCKCHAIN CONFIGURATION ---
 GANACHE_URL = "http://127.0.0.1:7545" 
@@ -376,6 +426,18 @@ def party_label(batch_id, addr):
 
 def payout_farmer_label(batch_id, farmer_addr):
     return farmer_name_for_batch(batch_id) or account_label(farmer_addr)
+
+
+def owner_display_label(batch_id, addr):
+    if not addr:
+        return "Unknown"
+
+    checksum_addr = w3.to_checksum_address(addr)
+    base_name = get_known_accounts().get(checksum_addr, f"{checksum_addr[:10]}...{checksum_addr[-6:]}")
+    batch_owned = batch_for_address(addr)
+    if batch_owned:
+        return f"{base_name} (Batch #{batch_owned})"
+    return base_name
 
 
 # --- 2. FLASK SERVER (API for ESP32) ---
@@ -860,6 +922,15 @@ else:
                         },
                     }
 
+                    # Enrich labels with farmer names and batch ownership where available.
+                    enriched_ganache_accounts = {}
+                    for label, info in ganache_accounts.items():
+                        enriched_label = owner_display_label(st.session_state.active_batch, info["address"])
+                        if label.startswith("Account #") and "Farmer" not in enriched_label:
+                            enriched_label = f"{label} — {enriched_label}"
+                        enriched_ganache_accounts[enriched_label] = info
+                    ganache_accounts = enriched_ganache_accounts
+
                     stage_options = {
                         "0 — Hatchery": 0,
                         "1 — Farm": 1,
@@ -878,10 +949,10 @@ else:
                             auto_signer_label = label
                             break
 
+                    current_owner_display = owner_display_label(st.session_state.active_batch, current_owner_addr)
                     if auto_signer_label:
                         st.markdown(
-                            f"**Signing as (current owner):** `{current_owner_addr}` "
-                            f"— {auto_signer_label}"
+                            f"**Signing as (current owner):** `{current_owner_addr}` — {current_owner_display}"
                         )
                         signer_label = auto_signer_label
                     else:
@@ -1338,7 +1409,7 @@ else:
 <div style='color:#818cf8;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;font-size:0.88rem;margin:18px 0 8px;'>Coverage Terms</div>
 <table style='width:100%;border-collapse:collapse;font-size:0.87rem;margin-bottom:20px;'>
 <tr style='border-bottom:1px solid rgba(255,255,255,0.06);'><td style='padding:9px 0;color:#94a3b8;width:36%;'>Trigger Condition</td><td style='padding:9px 0;color:#fbbf24;font-weight:600;'>AI Oracle health status &ge; Warning (1) or Outbreak (2)</td></tr>
-<tr style='border-bottom:1px solid rgba(255,255,255,0.06);'><td style='padding:9px 0;color:#94a3b8;'>Payout Amount</td><td style='padding:9px 0;color:#6ee7b7;font-weight:700;'>{entitled_coverage} ETH</td></tr>
+<tr style='border-bottom:1px solid rgba(255,255,255,0.06);'><td style='padding:9px 0;color:#94a3b8;'>Payout Amount</td><td style='padding:9px 0;color:#6ee7b7;font-weight:700;'>{format_eth_inr(entitled_coverage)}</td></tr>
 <tr style='border-bottom:1px solid rgba(255,255,255,0.06);'><td style='padding:9px 0;color:#94a3b8;'>Claim Process</td><td style='padding:9px 0;color:#a5b4fc;font-weight:600;'>Fully automatic — no manual step required</td></tr>
 <tr style='border-bottom:1px solid rgba(255,255,255,0.06);'><td style='padding:9px 0;color:#94a3b8;'>Claim Limit</td><td style='padding:9px 0;color:#e0e7ff;font-weight:600;'>One payout per batch per ownership period</td></tr>
 <tr><td style='padding:9px 0;color:#94a3b8;'>Pool Balance</td><td style='padding:9px 0;color:#6ee7b7;font-weight:700;'>{contract_balance:.4f} ETH available</td></tr>
@@ -1495,12 +1566,12 @@ else:
                             </tr>
                             <tr style='border-bottom:1px solid rgba(255,255,255,0.05);'>
                                 <td style='padding:8px 0;color:#94a3b8;'>Entitled Payout</td>
-                                <td style='padding:8px 0;color:#6ee7b7;font-weight:700;text-align:right;'>{entitled_eth} ETH</td>
+                                <td style='padding:8px 0;color:#6ee7b7;font-weight:700;text-align:right;'>{format_eth_inr(entitled_eth)}</td>
                             </tr>
                             <tr style='border-bottom:1px solid rgba(255,255,255,0.05);'>
                                 <td style='padding:8px 0;color:#94a3b8;'>Actual Payout Disbursed</td>
                                 <td style='padding:8px 0;font-weight:700;text-align:right;color:{_payout_color};'>
-                                    {total_disbursed:.4f} ETH
+                                    {format_eth_inr(total_disbursed)}
                                 </td>
                             </tr>
                             <tr style='border-bottom:1px solid rgba(255,255,255,0.05);'>
@@ -1653,6 +1724,36 @@ else:
                     with col_t5:
                         light_val = telemetry_data.get("light", 0)
                         st.metric("Light Level", f"{light_val} Lux")
+
+                    # Poultry inventory details for this batch
+                    details = get_batch_poultry_details(st.session_state.active_batch)
+                    total_animals = details["chicks"] + details["chickens"]
+                    st.markdown("### 🐓 Poultry Inventory Details")
+                    st.markdown(f"""
+                        <div style='display:grid;grid-template-columns:repeat(4, minmax(140px, 1fr));gap:14px;margin-top:18px;'>
+                            <div class='metric-card'>
+                                <div class='metric-label'>🥚 Eggs</div>
+                                <div class='metric-val'>{details['eggs']}</div>
+                            </div>
+                            <div class='metric-card'>
+                                <div class='metric-label'>🐣 Chicks</div>
+                                <div class='metric-val'>{details['chicks']}</div>
+                            </div>
+                            <div class='metric-card'>
+                                <div class='metric-label'>🐓 Chickens</div>
+                                <div class='metric-val'>{details['chickens']}</div>
+                            </div>
+                            <div class='metric-card'>
+                                <div class='metric-label'>👥 Total Birds</div>
+                                <div class='metric-val'>{total_animals}</div>
+                            </div>
+                        </div>
+                    """, unsafe_allow_html=True)
+
+                    isolation_recs = get_isolation_recommendations(telemetry_data)
+                    st.markdown("### ⚠️ Isolation Recommendations")
+                    for rec in isolation_recs:
+                        st.markdown(f"<div style='background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.22);border-radius:12px;padding:12px 14px;margin-bottom:8px;color:#fee2e2;font-size:0.93rem;'>{rec}</div>", unsafe_allow_html=True)
                 else:
                     st.warning("Telemetry details could not be resolved from mock/IPFS gateway.")
             else:
